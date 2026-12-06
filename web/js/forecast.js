@@ -1,14 +1,15 @@
 // Model data from Open-Meteo: temperature blend, ensemble spread, 15-day trend and the 72-hour rain comparison.
-import { TLV, TZ, MODELS, RAIN_MODELS, ENSEMBLES, BLOCK_RAIN_MM, BLOCK_DRY_MM } from "./config.js";
+import { TLV, TZ, MODELS, RAIN_MODELS, CAPE_POINT, CAPE_MODELS, CAPE_LEVELS, SEA_POINT, ENSEMBLES, BLOCK_RAIN_MM, BLOCK_DRY_MM } from "./config.js";
 import { joinHe } from "./words.js";
 
 const API = "https://api.open-meteo.com/v1/forecast";
 const ENS = "https://ensemble-api.open-meteo.com/v1/ensemble";
+const MARINE = "https://marine-api.open-meteo.com/v1/marine";
 const VARS = ["temperature_2m", "dew_point_2m", "cloud_cover", "wind_speed_10m", "wind_direction_10m", "precipitation"];
 const DAYS = ["ראשון", "שני", "שלישי", "רביעי", "חמישי", "שישי", "שבת"];
 const SHORT = ["א׳", "ב׳", "ג׳", "ד׳", "ה׳", "ו׳", "ש׳"];
 
-const q = o => new URLSearchParams({ latitude: TLV[0], longitude: TLV[1], timezone: TZ, ...o }).toString();
+const q = (o, [lat, lon] = TLV) => new URLSearchParams({ latitude: lat, longitude: lon, timezone: TZ, ...o }).toString();
 
 async function getJson(url) {
   const r = await fetch(url);
@@ -22,8 +23,16 @@ export async function fetchModels() {
     getJson(`${API}?${q({ hourly: VARS.join(","), models: m.key, forecast_days: 4 })}`).then(d => ({ ...m, data: d }))));
   const ok = res.filter(r => r.status === "fulfilled").map(r => r.value);
   const failed = MODELS.filter((m, i) => res[i].status === "rejected").map(m => m.name);
-  if (!ok.length) throw new Error(res[0].reason?.message || "no model answered");
-  return { models: ok.map(m => ({ name: m.name, weight: m.weight, km: m.km, ...pick(m.data.hourly, m.key) })), failed };
+  const status = MODELS.map((m, i) => res[i].status === "rejected"
+    ? { name: m.name, ok: false, error: res[i].reason?.message || "error" }
+    : { name: m.name, ok: true, missing: missingVars(pick(res[i].value.data.hourly, m.key)) });
+  if (!ok.length) { const e = new Error(res[0].reason?.message || "no model answered"); e.status = status; throw e; }
+  return { models: ok.map(m => ({ name: m.name, weight: m.weight, km: m.km, ...pick(m.data.hourly, m.key) })), failed, status };
+}
+
+// Variables a model left empty over the next 72 hours.
+function missingVars(o) {
+  return VARS.filter(v => !o[v].slice(0, 72).some(x => x != null));
 }
 
 function pick(h, key) { // single-model answers name variables plainly; tolerate the suffixed form too
@@ -33,9 +42,60 @@ function pick(h, key) { // single-model answers name variables plainly; tolerate
 }
 
 export async function fetchEnsemble() {
-  const d = await getJson(`${ENS}?${q({ hourly: "temperature_2m", models: ENSEMBLES.join(","), forecast_days: 15 })}`);
-  const members = Object.keys(d.hourly).filter(k => k.startsWith("temperature_2m")).map(k => d.hourly[k]);
-  return { time: d.hourly.time, members };
+  const d = await getJson(`${ENS}?${q({ hourly: "temperature_2m", models: ENSEMBLES.map(e => e.key).join(","), forecast_days: 15 })}`);
+  const keys = Object.keys(d.hourly).filter(k => k.startsWith("temperature_2m") && d.hourly[k].some(x => x != null));
+  const members = keys.map(k => d.hourly[k]);
+  const perModel = ENSEMBLES.map(e => ({ ...e, got: keys.filter(k => k.includes(e.match)).length }));
+  return { time: d.hourly.time, members, perModel };
+}
+
+// Sea surface temperature off Tel Aviv: on onshore nights it caps how far the coast cools.
+export async function fetchSea() {
+  const d = await getJson(`${MARINE}?${q({ hourly: "sea_surface_temperature", forecast_days: 4 }, SEA_POINT)}`);
+  if (!d.hourly.sea_surface_temperature?.some(x => x != null)) throw new Error("no sea temperature");
+  return { time: d.hourly.time, sst: d.hourly.sea_surface_temperature };
+}
+export function seaAt(sea, iso) {
+  if (!sea) return null;
+  const i = sea.time.indexOf(iso);
+  const v = i >= 0 ? sea.sst[i] : sea.sst.find(x => x != null);
+  return v == null ? null : r1(v);
+}
+
+// CAPE (energy available to rising air) over the sea upwind, per model.
+export async function fetchCape() {
+  const d = await getJson(`${API}?${q({ hourly: "cape", models: CAPE_MODELS.join(","), forecast_days: 4 }, CAPE_POINT)}`);
+  const keys = Object.keys(d.hourly).filter(k => k.startsWith("cape") && d.hourly[k].some(x => x != null));
+  if (!keys.length) throw new Error("no CAPE");
+  const got = CAPE_MODELS.filter(m => keys.some(k => k.endsWith(m)));
+  return { time: d.hourly.time, series: keys.map(k => d.hourly[k]), got, missing: CAPE_MODELS.filter(m => !got.includes(m)) };
+}
+const capeMedian = (cape, i) => { const v = cape.series.map(s => s[i]).filter(x => x != null).sort((a, b) => a - b); return v.length ? pct(v, 0.5) : null; };
+export const capeLevel = v => { const [, label, key] = CAPE_LEVELS.find(([lo]) => v > lo); return { label, key }; };
+
+// Chance of new cells over the next hours, in words.
+export function convection(cape, nowTs = Date.now(), hours = 6) {
+  const i0 = cape.time.indexOf(at(todayIL(nowTs), hourIL(nowTs)));
+  if (i0 < 0) return null;
+  const vals = [];
+  for (let i = i0; i < Math.min(cape.time.length, i0 + hours); i++) { const m = capeMedian(cape, i); if (m !== null) vals.push(m); }
+  if (!vals.length) return null;
+  const peak = Math.max(...vals), lv = capeLevel(peak);
+  const say = {
+    low: "האוויר יציב יחסית: לא צפויים להתפתח תאי גשם חדשים, ומה שקיים יחלש בדרך.",
+    mid: "יש מספיק אנרגיה לממטרים: תאים חדשים יכולים להתפתח מעל הים בדרך לעיר.",
+    high: "תנאים טובים להתפתחות תאים חדשים מעל הים, חלקם עם רעמים וממטרים חזקים.",
+    vhigh: "תנאים לסופות רעמים חזקות: תאים יכולים להתפתח ולהתחזק במהירות.",
+  }[lv.key];
+  return { ...lv, peak: Math.round(peak / 10) * 10, n: cape.series.length, text: say };
+}
+export function capeByBlock(cape) { // "YYYY-MM-DD|H" -> level, H in 0/6/12/18
+  const out = {};
+  cape.time.forEach((t, i) => {
+    const hr = +t.slice(11, 13), key = `${t.slice(0, 10)}|${hr - hr % 6}`, m = capeMedian(cape, i);
+    if (m !== null) out[key] = Math.max(out[key] ?? 0, m);
+  });
+  return Object.fromEntries(Object.entries(out).map(([k, v]) => [k, capeLevel(v)]));
 }
 
 // --- time helpers: Open-Meteo returns local times like "2026-12-06T21:00" ---
@@ -111,7 +171,7 @@ function extreme(models, ens, from, to, kind) {
   };
 }
 
-function drivers(models, idx, kind, ext) {
+function drivers(models, idx, kind, ext, sea = null) {
   const mean = v => { const a = []; for (const m of models) for (const i of idx) if (m[v][i] != null) a.push(m[v][i]); return a.length ? a.reduce((s, x) => s + x, 0) / a.length : null; };
   const cloud = mean("cloud_cover"), wind = mean("wind_speed_10m");
   const rain = models.length ? models.map(m => idx.reduce((s, i) => s + (m.precipitation[i] || 0), 0)).sort((a, b) => a - b)[Math.floor(models.length / 2)] : 0;
@@ -124,6 +184,14 @@ function drivers(models, idx, kind, ext) {
     if (wind !== null && wind >= 18) out.push(`רוח ערה (כ־${Math.round(wind)} קמ״ש) מערבבת את האוויר ומונעת קירור חזק ליד הקרקע.`);
     const di = ext ? models[0].time.indexOf(ext.atISO) : -1;
     const dew = di >= 0 ? blend(models, di, "dew_point_2m") : null;
+    const sst = ext ? seaAt(sea, ext.atISO) : null;
+    if (dir !== null && wind !== null && wind >= 8 && dir >= 200 && dir < 340) {
+      out.push(sst !== null ? `רוח מהים, והים חם (כ־${Math.round(sst)}°): האוויר שמגיע לחוף התחמם מעל הים, ולכן העיר לא תתקרר הרבה.`
+        : "רוח מהים: האוויר שמגיע לחוף התחמם מעל הים, ולכן העיר לא תתקרר הרבה.");
+      if (sst !== null && ext && sst - ext.exact >= 8) out.push("המינימום של המודלים נמוך מאוד ביחס לים. עם רוח מהים, ייתכן שהם מגזימים בקירור ברצועת החוף.");
+    } else if (dir !== null && dir >= 45 && dir < 160) {
+      out.push("רוח יבשתית: האוויר מגיע מהיבשה הקרירה, ולכן בשכונות הצמודות לים יהיה מעט חם יותר.");
+    }
     if (dew !== null && ext && ext.exact - dew <= 3) out.push(`נקודת הטל כ־${Math.round(dew)}°: באוויר לח כזה הטמפרטורה מתקשה לרדת הרבה מתחתיה.`);
   } else {
     if (dir !== null && wind !== null && wind >= 6) {
@@ -140,14 +208,14 @@ function drivers(models, idx, kind, ext) {
 }
 
 // Cards for tonight, tomorrow and the day after.
-export function temperaturePeriods(models, ens, nowTs = Date.now()) {
+export function temperaturePeriods(models, ens, nowTs = Date.now(), sea = null) {
   const today = todayIL(nowTs), h = hourIL(nowTs);
   const nowStr = at(today, h);
   const d1 = addDays(today, 1), d2 = addDays(today, 2);
   const cards = [];
   const card = (title, sub, from, to, kind) => {
     const e = extreme(models, ens, from, to, kind);
-    if (e) cards.push({ title, sub, kind, ...e, drivers: drivers(models, e.idx, kind, e) });
+    if (e) cards.push({ title, sub, kind, ...e, drivers: drivers(models, e.idx, kind, e, sea) });
   };
   if (h < 15) card("היום", "המקסימום עד הערב", nowStr, at(today, 18), "max");
   card(h < 18 ? "הערב והלילה" : "הלילה", "המינימום עד הבוקר", h < 18 ? at(today, 18) : (h < 23 ? at(today, h + 1) : at(d1, 0)), at(d1, 9), "min");
@@ -155,7 +223,8 @@ export function temperaturePeriods(models, ens, nowTs = Date.now()) {
     const hi = extreme(models, ens, at(date, 9), at(date, 18), "max");
     const lo = extreme(models, ens, at(date, 18), at(addDays(date, 1), 9), "min");
     if (!hi) continue;
-    cards.push({ title, sub: `יום ${DAYS[weekday(date)]}`, kind: "day", ...hi, night: lo, drivers: drivers(models, hi.idx, "max", hi) });
+    const nightDrv = lo ? drivers(models, lo.idx, "min", lo, sea).filter(d => /^(רוח מהים|רוח יבשתית|המינימום של המודלים)/.test(d)).map(d => "בלילה: " + d) : [];
+    cards.push({ title, sub: `יום ${DAYS[weekday(date)]}`, kind: "day", ...hi, night: lo, drivers: [...drivers(models, hi.idx, "max", hi), ...nightDrv] });
   }
   return cards.map(({ idx, night, ...c }) => ({ ...c, night: night ? (({ idx, ...n }) => n)(night) : null }));
 }
@@ -269,7 +338,7 @@ export function rainCompare(models, nowTs = Date.now()) {
     const vals = Object.values(mm), nWet = vals.filter(v => v >= BLOCK_RAIN_MM).length;
     const state = nWet === vals.length ? "wet" : nWet === 0 ? "dry" : "open";
     const label = blockLabel(date, +hr, today);
-    out.push({ label, mm, state });
+    out.push({ key, label, mm, state });
     if (state === "wet") wet.push([date, +hr]);
     if (state === "open") open.push(`${label} (${nWet} מתוך ${vals.length} מודלים, ${Math.min(...vals)}–${Math.max(...vals)} מ״מ)`);
   }

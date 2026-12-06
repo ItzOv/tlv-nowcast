@@ -8,7 +8,7 @@ const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const COL = { light: "var(--c-light)", moderate: "var(--c-moderate)", heavy: "var(--c-heavy)", vheavy: "var(--c-vheavy)" };
 const MODEL_COL = { "ECMWF": "#0b6fa4", "ICON-EU": "#17a985", "GFS": "#e07b00", "AIFS": "#7a8a96" };
-const state = { lut: null, climo: null, radar: null, models: null, ens: null };
+const state = { lut: null, climo: null, radar: null, models: null, ens: null, sea: null, cape: null, st: {} };
 const charts = {};
 
 // ---------- radar nowcast ----------
@@ -23,6 +23,7 @@ async function runRadar() {
     const zsum = zones.map(z => [z, summarizeZone(z, nowTs)]);
     const [title, sub] = headline(zsum, nowTs, motion);
     state.radar = { latest, motion, zones, zsum };
+    state.st.radar = { n: frames.length, latest: latest.time };
     $("title").textContent = title;
     $("sub").textContent = sub;
     $("meta").textContent = `תל אביב · מכ״ם ${hhmm(latest.time)}`;
@@ -41,7 +42,9 @@ async function runRadar() {
     $("title").textContent = "המכ״ם לא זמין כרגע";
     $("sub").textContent = "ננסה שוב בעוד כמה דקות.";
     $("valid").innerHTML = `<span class="err">${esc(e.message)}</span>`;
+    state.st.radar = { error: e.message };
   }
+  renderStatus();
 }
 
 function cell(s) {
@@ -53,9 +56,18 @@ function cell(s) {
 
 // ---------- models ----------
 async function runModels() {
-  const [m, e] = await Promise.allSettled([F.fetchModels(), F.fetchEnsemble()]);
+  const [m, e, sea, cape] = await Promise.allSettled([F.fetchModels(), F.fetchEnsemble(), F.fetchSea(), F.fetchCape()]);
   state.models = m.status === "fulfilled" ? m.value : null;
   state.ens = e.status === "fulfilled" ? e.value : null;
+  state.sea = sea.status === "fulfilled" ? sea.value : null;
+  state.cape = cape.status === "fulfilled" ? cape.value : null;
+  state.st.models = m.status === "fulfilled" ? m.value.status : (m.reason?.status || [{ name: "כל המודלים", ok: false, error: m.reason?.message }]);
+  state.st.ens = state.ens ? state.ens.perModel : { error: e.reason?.message };
+  state.st.sea = state.sea ? { sst: F.seaAt(state.sea, null) } : { error: sea.reason?.message };
+  state.st.cape = state.cape ? { got: state.cape.got, missing: state.cape.missing } : { error: cape.reason?.message };
+  state.st.checked = Date.now() / 1000;
+  renderStatus();
+  renderDev();
   if (!state.models) {
     $("cards").innerHTML = `<p class="err">המודלים לא זמינים כרגע (${esc(m.reason?.message)}). ננסה שוב בעוד שעה.</p>`;
     $("agree").innerHTML = `<span class="err">המודלים לא זמינים כרגע.</span>`;
@@ -67,9 +79,18 @@ async function runModels() {
   else $("ttext").innerHTML = `<li class="err">האנסמבל לא זמין כרגע (${esc(e.reason?.message)}).</li>`;
 }
 
+function renderDev() {
+  const el = $("dev"), c = state.cape && F.convection(state.cape);
+  el.hidden = !c;
+  if (c) el.innerHTML = `<b>תאים חדשים בשש השעות הקרובות:</b> <span class="lv lv-${c.key}">${esc(c.label)}</span> ${esc(c.text)} <span class="note">(CAPE מעל הים עד כ־${c.peak} J/kg, לפי ${c.n} מודלים)</span>`;
+}
+
 function renderTemp() {
   const { models, failed } = state.models;
-  const cards = F.temperaturePeriods(models, state.ens);
+  const cards = F.temperaturePeriods(models, state.ens, Date.now(), state.sea);
+  const sst = F.seaAt(state.sea, null);
+  $("sea").hidden = sst === null;
+  if (sst !== null) $("sea").textContent = `טמפרטורת הים מול תל אביב: ${sst}°.`;
   const rng = c => `טווח המודלים ${c.models[0]}°–${c.models[1]}°` + (c.ens ? ` · אנסמבל ${c.ens[0]}°–${c.ens[1]}°` : "");
   $("cards").innerHTML = cards.map(c => {
     const big = c.kind === "max" ? `<span class="hi">${c.value}°</span>`
@@ -81,7 +102,7 @@ function renderTemp() {
       <p class="range">${when}</p><p class="range">${rng(c)}</p>
       <span class="conf c-${c.confidence}">ביטחון ${c.confidence}</span>
       <ul>${c.drivers.map(d => `<li>${esc(d)}</li>`).join("")}</ul></div>`;
-  }).join("") + (failed.length ? `<p class="note">לא ענו כרגע: ${esc(failed.join(", "))}.</p>` : "");
+  }).join("") + (failed.length ? `<p class="note">לא ענו כרגע: ${esc(failed.join(", "))}. החישוב נעשה בלעדיהם.</p>` : "");
   charts.t = () => drawTemp(F.temperatureSeries(models, state.ens));
   charts.t();
 }
@@ -95,9 +116,10 @@ function renderRain() {
   $("rkeys").innerHTML = r.series.map(s => `<span><i style="background:${MODEL_COL[s.name]};height:3px"></i>${esc(s.name)} · ${s.total} מ״מ</span>`).join("");
   const names = r.series.map(s => s.name);
   const shade = v => v >= 5 ? "var(--c-moderate);color:#fff" : v >= 0.5 ? "var(--c-light)" : "transparent";
+  const cb = state.cape ? F.capeByBlock(state.cape) : null;
   const badge = { wet: '<span class="badge b-wet">גשם</span>', open: '<span class="badge b-open">פתוח</span>', dry: '<span class="badge b-dry">יבש</span>' };
-  $("blocks").innerHTML = `<thead><tr><th>מתי</th>${names.map(n => `<th style="text-align:center">${esc(n)}</th>`).join("")}<th>הסכמה</th></tr></thead><tbody>` +
-    r.blocks.map(b => `<tr><td>${esc(b.label)}</td>${names.map(n => `<td class="n" style="background:${shade(b.mm[n])}">${b.mm[n]}</td>`).join("")}<td>${badge[b.state]}</td></tr>`).join("") + "</tbody>";
+  $("blocks").innerHTML = `<thead><tr><th>מתי</th>${names.map(n => `<th style="text-align:center">${esc(n)}</th>`).join("")}<th>הסכמה</th>${cb ? "<th>תאים</th>" : ""}</tr></thead><tbody>` +
+    r.blocks.map(b => `<tr><td>${esc(b.label)}</td>${names.map(n => `<td class="n" style="background:${shade(b.mm[n])}">${b.mm[n]}</td>`).join("")}<td>${badge[b.state]}</td>${cb ? `<td>${cb[b.key] ? `<span class="lv lv-${cb[b.key].key}">${esc(cb[b.key].label)}</span>` : ""}</td>` : ""}</tr>`).join("") + "</tbody>";
   charts.r = () => drawRain(r);
   charts.r();
 }
@@ -107,6 +129,47 @@ function renderTrend() {
   $("ttext").innerHTML = t.text.map(x => `<li>${esc(x)}</li>`).join("") || "<li>אין מספיק נתונים.</li>";
   charts.tr = () => drawTrend(t.days);
   charts.tr();
+}
+
+// ---------- data status ----------
+const VAR_HE = { temperature_2m: "טמפרטורה", dew_point_2m: "נקודת טל", cloud_cover: "עננות", wind_speed_10m: "מהירות רוח", wind_direction_10m: "כיוון רוח", precipitation: "משקעים" };
+const CAPE_HE = { ecmwf_ifs: "ECMWF", icon_seamless: "ICON", gfs_seamless: "GFS", ukmo_global_deterministic_10km: "UKMO", meteofrance_arpege_europe: "ARPEGE" };
+function renderStatus() {
+  const st = state.st, rows = [], gaps = [];
+  const row = (src, what, level, detail) => {
+    rows.push(`<tr><td><b>${esc(src)}</b></td><td>${esc(what)}</td><td class="st-${level}">${{ ok: "✓ תקין", part: "◐ חלקי", bad: "✗ חסר" }[level]}</td><td>${esc(detail)}</td></tr>`);
+    if (level !== "ok") gaps.push(src);
+  };
+  const ago = t => Math.round((Date.now() / 1000 - t) / 60);
+  if (st.radar) {
+    if (st.radar.error) row("RainViewer", "מכ״ם", "bad", st.radar.error);
+    else {
+      const age = ago(st.radar.latest), lvl = st.radar.n >= 5 && age <= 30 ? "ok" : "part";
+      row("RainViewer", "מכ״ם", lvl, `${st.radar.n} מתוך 7 תמונות · האחרונה מ־${hhmm(st.radar.latest)} (לפני ${age} דק׳)`);
+    }
+  }
+  if (st.models) for (const m of st.models) {
+    if (!m.ok) row(m.name, "מודל", "bad", m.error);
+    else if (m.missing.length) row(m.name, "מודל", "part", `חסר: ${m.missing.map(v => VAR_HE[v]).join(", ")}`);
+    else row(m.name, "מודל", "ok", Object.values(VAR_HE).join(", "));
+  }
+  if (st.ens) {
+    if (st.ens.error) row("אנסמבל", "טמפרטורה ל־15 יום", "bad", st.ens.error);
+    else for (const e of st.ens) row(e.name, "אנסמבל", e.got >= e.expect ? "ok" : e.got ? "part" : "bad", `${e.got} מתוך ${e.expect} תרחישים`);
+  }
+  if (st.cape) {
+    if (st.cape.error) row("CAPE", "התפתחות תאים", "bad", st.cape.error);
+    else row("CAPE", "התפתחות תאים", st.cape.missing.length ? "part" : "ok",
+      `${st.cape.got.length} מתוך 5 מודלים` + (st.cape.missing.length ? ` · חסר: ${st.cape.missing.map(k => CAPE_HE[k]).join(", ")}` : ""));
+  }
+  if (st.sea) row("ים", "טמפרטורת פני הים", st.sea.error ? "bad" : "ok", st.sea.error || `${st.sea.sst}°`);
+  row("ERA5‑Land", "ממוצע רב־שנתי", state.climo ? "ok" : "bad", state.climo ? "1991–2020" : "לא נטען");
+  $("stab").innerHTML = `<thead><tr><th>מקור</th><th>מה</th><th>מצב</th><th>פירוט</th></tr></thead><tbody>${rows.join("")}</tbody>`;
+  if (!st.models || !st.radar) return; // wait for both before the summary line
+  const when = st.checked ? ` · נבדק ב־${hhmm(st.checked)}` : "";
+  $("health").innerHTML = gaps.length
+    ? `<a href="#status">⚠ ${gaps.length === 1 ? "מקור אחד חסר או חלקי" : `${gaps.length} מקורות חסרים או חלקיים`} (${rows.length - gaps.length} מתוך ${rows.length} תקינים)${when}</a>`
+    : `<a href="#status">✓ כל ${rows.length} המקורות ענו במלואם${when}</a>`;
 }
 
 // ---------- charts ----------

@@ -108,3 +108,30 @@ test("rain comparison: blocks and agreement sentence", () => {
   assert.ok(r.blocks.length >= 12);
   assert.ok(r.agree.startsWith("כל המודלים") || r.agree.startsWith("אין"));
 });
+
+function fakeCape(nowTs, val) {
+  const time = fakeModels(nowTs)[0].time;
+  return { time, series: [0, 1, 2].map(k => time.map(() => val + k * 10)) };
+}
+
+test("convection: CAPE level and words for the next hours", () => {
+  const now = Date.now();
+  assert.equal(F.convection(fakeCape(now, 30), now).key, "low");
+  const c = F.convection(fakeCape(now, 450), now);
+  assert.equal(c.key, "high");
+  assert.equal(c.peak, 460);
+  assert.equal(c.n, 3);
+  const blocks = F.capeByBlock(fakeCape(now, 150));
+  assert.ok(Object.values(blocks).every(b => b.key === "mid"));
+});
+
+test("sea: onshore night wind brings in the sea temperature, and a far-too-cold minimum is flagged", () => {
+  const now = Date.now();
+  const models = fakeModels(now);
+  const sea = { time: models[0].time, sst: models[0].time.map(() => 23) };
+  const cards = F.temperaturePeriods(models, null, now, sea);
+  const tm = cards.find(c => c.title === "מחר");
+  assert.ok(tm.drivers.some(d => d.startsWith("בלילה: רוח מהים") && d.includes("23°")), tm.drivers.join("|"));
+  assert.ok(tm.drivers.some(d => d.includes("מגזימים בקירור")), "flag cold minimum");
+  assert.equal(F.seaAt(sea, null), 23);
+});

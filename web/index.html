@@ -66,6 +66,12 @@ h2{font-size:20px;margin:0 0 4px;line-height:1.25}
 table{border-collapse:collapse;width:100%;font-size:14.5px}
 th,td{padding:7px 6px;border-bottom:1px solid var(--line);text-align:start;white-space:nowrap}
 td.n{text-align:center;font-variant-numeric:tabular-nums;border-radius:6px}
+.dev{margin:12px 0 0;padding:10px 12px;border-radius:10px;background:var(--dry);font-size:15px;line-height:1.5}
+.lv{font-size:12.5px;padding:2px 8px;border-radius:99px;font-weight:700;white-space:nowrap}
+.lv-low{background:var(--dry);color:var(--soft)}.lv-mid{background:#fff1c2;color:#7a5a00}.lv-high{background:#ffd9b8;color:#8a3b00}.lv-vhigh{background:#e64a2e;color:#fff}
+.health{margin:10px 0 0;font-size:14px}.health a{color:inherit}
+.st-ok{color:#0b5d47;font-weight:700}.st-part{color:#7a5a00;font-weight:700}.st-bad{color:#a4290b;font-weight:700}
+#stab td{vertical-align:top}#stab td:last-child{color:var(--soft);font-size:13.5px}
 .badge{font-size:12.5px;padding:2px 8px;border-radius:99px;font-weight:700}
 .b-wet{background:var(--c-moderate);color:#fff}.b-open{background:var(--c-heavy);color:#0d1b26}.b-dry{background:var(--dry);color:var(--soft)}
 .bul{margin:10px 0 0;padding:0 18px 0 0}.bul li{margin:4px 0}
@@ -80,12 +86,14 @@ footer{color:#d9e6ee;font-size:13.5px;padding:16px 6px 0;line-height:1.6}footer 
   <p class="meta" id="meta">תל אביב · טוען נתונים…</p>
   <h1 id="title">בודק את המכ״ם…</h1>
   <p class="sub" id="sub"></p>
+  <p class="health" id="health"><a href="#status">בודק את מקורות הנתונים…</a></p>
  </section>
 
  <section class="panel" id="now">
   <h2>גשם בשעתיים הקרובות, לפי אזור</h2>
   <p class="note" id="valid">מוריד את תמונות המכ״ם של השעה האחרונה…</p>
   <div class="lanes" id="lanes"></div>
+  <p class="dev" id="dev" hidden></p>
   <div class="legend">
    <span><i style="background:var(--c-light)"></i>קל</span><span><i style="background:var(--c-moderate)"></i>בינוני</span>
    <span><i style="background:var(--c-heavy)"></i>חזק</span><span><i style="background:var(--c-vheavy)"></i>חזק מאוד</span>
@@ -96,6 +104,7 @@ footer{color:#d9e6ee;font-size:13.5px;padding:16px 6px 0;line-height:1.6}footer 
  <section class="panel" id="temp">
   <h2>טמפרטורה: הערב, מחר ומחרתיים</h2>
   <p class="note">ממוצע משוקלל של שישה מודלים, וטווח של כ־120 תרחישי אנסמבל. פירוט השיטה בתחתית הדף.</p>
+  <p class="note" id="sea" hidden></p>
   <div class="cards" id="cards"><p class="wait">טוען מודלים…</p></div>
   <div class="fig"><svg id="tchart" role="img" aria-label="טמפרטורה לפי שעה ל־72 השעות הקרובות"></svg></div>
   <div class="keys">
@@ -132,6 +141,12 @@ footer{color:#d9e6ee;font-size:13.5px;padding:16px 6px 0;line-height:1.6}footer 
   </div>
  </section>
 
+ <section class="panel" id="status">
+  <h2>מצב הנתונים</h2>
+  <p class="note">נבדק מחדש בכל טעינה ובכל רענון: מי ענה, ואילו פרמטרים הגיעו מכל מקור.</p>
+  <div class="scroll"><table id="stab"><tbody><tr><td class="wait">בודק…</td></tr></tbody></table></div>
+ </section>
+
  <section class="panel">
   <h2>איך זה מחושב</h2>
   <details><summary>גשם בשעתיים הקרובות</summary>
@@ -139,12 +154,16 @@ footer{color:#d9e6ee;font-size:13.5px;padding:16px 6px 0;line-height:1.6}footer 
   </details>
   <details><summary>טמפרטורה</summary>
    <p>ששה מודלים: ICON‑EU (7 ק״מ), ECMWF (9 ק״מ), UKMO (10 ק״מ), ARPEGE (11 ק״מ), GFS ו־AIFS. מודלים ברשת צפופה מקבלים משקל מלא, כי הם מתארים טוב יותר את קו החוף; GFS ו־AIFS משקל נמוך יותר. בכל שעה מחשבים את החציון, מוציאים מודל שרחוק ממנו ביותר מ־3°, וממצעים את השאר. רמת הביטחון נקבעת לפי הפיזור בין כ־120 תרחישי האנסמבל (ECMWF, ‏GEFS, ‏ICON): עד 2° בין התרחיש ה־10% ל־90% זה ביטחון גבוה, עד 4° בינוני.</p>
+   <p>טמפרטורת הים מול תל אביב (מודל ים של Open‑Meteo) נכנסת להסבר של הלילה: כשהרוח בלילה נושבת מהים, האוויר שמגיע לחוף התחמם מעל הים, והמינימום בחוף נשאר קרוב יותר לטמפרטורת הים מאשר בפנים הארץ. אם המודלים צופים מינימום נמוך מהים ב־8° ויותר עם רוח כזו, הדף מתריע שייתכן שהם מגזימים בקירור. הדף לא משנה את המספר עצמו, כי בלי תצפיות אין דרך לדעת בכמה לתקן.</p>
    <p>מה חסר כדי לדייק עוד: תיקון הטיה מול תחנת המדידה של השירות המטאורולוגי בתל אביב. בלי תצפיות אמיתיות אי אפשר לדעת אם מודל מסוים נוטה, למשל, לחמם את הלילות בחוף.</p>
+  </details>
+  <details><summary>התפתחות תאי גשם</summary>
+   <p>המכ״ם רואה רק גשם שכבר קיים. כדי להעריך אם יתפתחו תאים חדשים, הדף בודק את ה־CAPE: כמות האנרגיה שזמינה לאוויר שעולה. הבדיקה היא בנקודה מעל הים, כ־30 ק״מ ממערב לעיר, שם נוצרים רוב התאים בחורף בדרכם לחוף. לכל שעה לוקחים את הערך האמצעי מבין חמישה מודלים (ECMWF, ‏ICON, ‏GFS, ‏UKMO, ‏ARPEGE), ולשש השעות הקרובות את השיא. הספים הם כללי אצבע לחורף במזרח הים התיכון ולא כיול: עד 100 J/kg נמוך, 100–400 בינוני, 400–1,000 גבוה, ומעל זה גבוה מאוד. CAPE גבוה הוא תנאי ולא הבטחה: צריך גם לחות ומנגנון שירים את האוויר.</p>
   </details>
  </section>
 
  <footer>
-  <p>מכ״ם: <a href="https://www.rainviewer.com/">RainViewer</a>. מודלים, אנסמבל ונתוני אקלים: <a href="https://open-meteo.com/">Open‑Meteo</a> (CC BY 4.0), ‏ERA5‑Land של Copernicus.</p>
+  <p>מכ״ם: <a href="https://www.rainviewer.com/">RainViewer</a>. מודלים, אנסמבל, טמפרטורת הים ונתוני אקלים: <a href="https://open-meteo.com/">Open‑Meteo</a> (CC BY 4.0), ‏ERA5‑Land של Copernicus.</p>
   <p>המכ״ם מתעדכן כל 10 דקות והמודלים כל שעה, כל עוד הדף פתוח.</p>
  </footer>
 </main>

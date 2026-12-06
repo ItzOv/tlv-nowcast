@@ -44,7 +44,17 @@ export const MODELS = [
   { key: "gfs_global", name: "GFS", km: 13, weight: 0.7 },
   { key: "ecmwf_aifs025_single", name: "AIFS", km: 25, weight: 0.7 },
 ];
+// Convection: CAPE over the sea ~30 km west of the city, where winter cells form on their way in.
+export const CAPE_POINT = [32.08, 34.45];
+export const CAPE_MODELS = ["ecmwf_ifs", "icon_seamless", "gfs_seamless", "ukmo_global_deterministic_10km", "meteofrance_arpege_europe"];
+// J/kg thresholds: rules of thumb for winter showers in the eastern Mediterranean, not calibrated.
+export const CAPE_LEVELS = [[1000, "גבוה מאוד", "vhigh"], [400, "גבוה", "high"], [100, "בינוני", "mid"], [-1, "נמוך", "low"]];
+export const SEA_POINT = [32.08, 34.70];
 export const RAIN_MODELS = ["ECMWF", "ICON-EU", "GFS", "AIFS"]; // the 72-hour rain comparison
-export const ENSEMBLES = ["ecmwf_ifs025", "icon_seamless", "gfs_seamless"];
+export const ENSEMBLES = [ // match: text in the answer's variable names; expect: full member count
+  { key: "ecmwf_ifs025", name: "ECMWF ENS", match: "ecmwf", expect: 51 },
+  { key: "icon_seamless", name: "ICON EPS", match: "icon", expect: 40 },
+  { key: "gfs_seamless", name: "GEFS", match: "gefs", expect: 31 },
+];
 export const BLOCK_RAIN_MM = 0.5;
 export const BLOCK_DRY_MM = 0.1;
