@@ -17,7 +17,7 @@
  --bg:light-dark(#0b3550,#071f30);--panel:light-dark(#ffffff,#0f2a3d);--ink:light-dark(#0d1b26,#e9f1f6);
  --soft:light-dark(#51636f,#9fb3c1);--line:light-dark(#e3e9ee,#1f3c52);--dry:light-dark(#f3ecd9,#2a3a45);--tint:light-dark(#f2f7fa,#132f43);
  --c-light:#78cdeb;--c-moderate:#198cc8;--c-heavy:#ffcd00;--c-vheavy:#e12828;
- --hot:light-dark(#d9480f,#ff8a4c);--cold:light-dark(#0b6fa4,#5fc0ee);--accent:light-dark(#0b6fa4,#5fc0ee)}
+ --hot:light-dark(#c2410c,#ff8a4c);--cold:light-dark(#0b6fa4,#5fc0ee);--accent:light-dark(#0b6fa4,#5fc0ee)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Heebo,Arial,sans-serif;overflow-x:clip}
@@ -30,7 +30,7 @@ h1{font-size:clamp(28px,6vw,44px);line-height:1.08;margin:0;font-weight:800;text
 h2{font-size:20px;margin:0 0 4px;line-height:1.25}
 .note{color:var(--soft);font-size:14px;margin:0 0 12px}
 .wait{color:var(--soft);font-size:15px}
-.err{color:#c2410c;font-weight:500}
+.err{color:light-dark(#c2410c,#ff8f6b);font-weight:500}
 /* rain lanes */
 .lanes{display:grid;gap:12px;margin-top:8px}
 .lane-h{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:baseline}
@@ -74,98 +74,121 @@ td.n{text-align:center;font-variant-numeric:tabular-nums;border-radius:6px}
 .lv{font-size:12.5px;padding:2px 8px;border-radius:99px;font-weight:700;white-space:nowrap}
 .lv-low{background:var(--dry);color:var(--soft)}.lv-mid{background:#fff1c2;color:#7a5a00}.lv-high{background:#ffd9b8;color:#8a3b00}.lv-vhigh{background:#e64a2e;color:#fff}
 .health{margin:10px 0 0;font-size:14px}.health a{color:inherit}
-.st-ok{color:#0b5d47;font-weight:700}.st-part{color:#7a5a00;font-weight:700}.st-bad{color:#a4290b;font-weight:700}
+.st-ok{color:light-dark(#0b5d47,#5fd3a8);font-weight:700}.st-part{color:light-dark(#7a5a00,#f5c84b);font-weight:700}.st-bad{color:light-dark(#a4290b,#ff8f6b);font-weight:700}
 #stab td{vertical-align:top}#stab td:last-child{color:var(--soft);font-size:13.5px}
 .badge{font-size:12.5px;padding:2px 8px;border-radius:99px;font-weight:700}
-.b-wet{background:var(--c-moderate);color:#fff}.b-open{background:var(--c-heavy);color:#0d1b26}.b-dry{background:var(--dry);color:var(--soft)}
+.b-wet{background:#0b6fa4;color:#fff}.b-open{background:var(--c-heavy);color:#0d1b26}.b-dry{background:var(--dry);color:var(--soft)}
 .bul{margin:10px 0 0;padding:0 18px 0 0}.bul li{margin:4px 0}
 details{margin-top:12px;font-size:14.5px}summary{cursor:pointer;font-weight:700;min-height:32px}
 footer{color:#d9e6ee;font-size:13.5px;padding:16px 6px 0;line-height:1.6}footer a{color:#fff}
 @media(max-width:520px){.strip{height:26px}th,td{padding:6px 4px;font-size:13px}.fig{height:230px}}
+/* plain layer */
+.skip{position:absolute;inset-inline-start:-9999px;top:8px;background:#fff;color:#0d1b26;padding:8px 12px;border-radius:8px;z-index:9}.skip:focus{inset-inline-start:12px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.mode{font:inherit;font-size:14px;font-weight:700;color:#fff;background:transparent;border:1.5px solid rgba(255,255,255,.7);border-radius:99px;padding:6px 14px;min-height:40px;cursor:pointer}
+.mode[aria-pressed=true]{background:#fff;color:#0b3550}
+:focus-visible{outline:3px solid #ffcd00;outline-offset:2px}
+h3{font-size:17px;margin:18px 0 2px}
+.scards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:12px;margin-top:10px}
+.sc{border:1px solid var(--line);border-radius:18px;padding:14px 16px;background:var(--tint)}
+.sc h3{margin:0;font-size:19px}.sc .s{color:var(--soft);font-size:14px}
+.sc .row{display:flex;align-items:center;gap:12px;margin:8px 0 2px}.sc .ic{font-size:40px;line-height:1}
+.sc .temps{font-size:30px;font-weight:800;line-height:1.1}.sc .temps .lo{color:var(--cold)}.sc .temps .hi{color:var(--hot)}
+.sc .sky{font-size:16px;font-weight:700}
+.sc p{margin:4px 0;font-size:15.5px}.sc .ch{font-weight:700}
+.sc ul{list-style:none;margin:8px 0 0;padding:0;font-size:15.5px}.sc li{margin:4px 0}
+.week{list-style:none;margin:10px 0 0;padding:0}
+.week li{display:grid;grid-template-columns:5.5em 2em 1fr auto;gap:8px;align-items:center;padding:9px 2px;border-bottom:1px solid var(--line);font-size:16px}
+.week .d{font-weight:700}.week .t{font-variant-numeric:tabular-nums;text-align:end}.week .t .lo{color:var(--cold)}.week .t .hi{color:var(--hot);font-weight:700}
+.week .c{color:var(--soft);font-size:14.5px}
+details.deep{margin-top:16px;border-top:1px solid var(--line);padding-top:6px}
+details.deep>summary{color:var(--accent);font-size:15px;padding:8px 0;min-height:44px;display:flex;align-items:center}
+details.deep[open]>summary{margin-bottom:6px}
 </style>
 </head>
 <body>
 <main class="wrap">
- <section class="hero">
-  <p class="meta" id="meta">תל אביב · טוען נתונים…</p>
-  <h1 id="title">בודק את המכ״ם…</h1>
+ <a class="skip" href="#days">דילוג לתחזית לימים הקרובים</a>
+ <header class="hero">
+  <div class="top">
+   <p class="meta" id="meta">תל אביב · טוען נתונים…</p>
+   <button type="button" class="mode" id="mode" aria-pressed="false">מצב מתקדם</button>
+  </div>
+  <h1 id="title" aria-live="polite">בודק את המכ״ם…</h1>
   <p class="sub" id="sub"></p>
   <p class="health" id="health"><a href="#status">בודק את מקורות הנתונים…</a></p>
- </section>
+ </header>
 
- <section class="panel" id="now">
-  <h2>גשם בשעתיים הקרובות, לפי אזור</h2>
+ <section class="panel" id="now" aria-labelledby="h-now">
+  <h2 id="h-now">עכשיו</h2>
+  <div class="nowc" id="nowc" hidden></div>
+  <h3>גשם בשעתיים הקרובות</h3>
   <p class="note" id="valid">מוריד את תמונות המכ״ם של השעה האחרונה…</p>
   <div class="lanes" id="lanes"></div>
-  <p class="dev" id="dev" hidden></p>
-  <div class="legend">
+  <div class="legend" aria-hidden="true">
    <span><i style="background:var(--c-light)"></i>קל</span><span><i style="background:var(--c-moderate)"></i>בינוני</span>
    <span><i style="background:var(--c-heavy)"></i>חזק</span><span><i style="background:var(--c-vheavy)"></i>חזק מאוד</span>
    <span><i style="background:var(--dry);outline:1px solid var(--line)"></i>יבש</span><span>צבע חיוור: גשם אפשרי</span>
   </div>
- </section>
-
- <section class="panel" id="temp">
-  <h2>טמפרטורה: הערב, מחר ומחרתיים</h2>
-  <p class="note">ממוצע משוקלל של שישה מודלים, וטווח של כ־120 תרחישי אנסמבל. פירוט השיטה בתחתית הדף.</p>
-  <div class="nowc" id="nowc" hidden></div>
-  <p class="note" id="sea" hidden></p>
-  <div class="cards" id="cards"><p class="wait">טוען מודלים…</p></div>
-  <div class="fig"><svg id="tchart" role="img" aria-label="טמפרטורה לפי שעה ל־72 השעות הקרובות"></svg></div>
-  <div class="keys">
-   <span><i style="background:var(--ink);height:3px"></i>התחזית המשוקללת</span>
-   <span><i style="background:repeating-linear-gradient(90deg,var(--cold) 0 6px,transparent 6px 10px);height:3px"></i>מרגיש כמו</span>
-   <span><i style="background:color-mix(in srgb,var(--hot) 35%,transparent)"></i>טווח המודלים</span>
-   <span><i style="background:color-mix(in srgb,var(--hot) 14%,transparent)"></i>80% מתרחישי האנסמבל</span>
-  </div>
- </section>
-
- <section class="panel">
-  <h2>המכ״ם עכשיו</h2>
-  <p class="note" id="maptime"></p>
-  <div class="map" id="map"></div>
-  <p class="move" id="move"></p>
- </section>
-
- <section class="panel" id="rain">
-  <h2>גשם ב־72 השעות הקרובות: על מה המודלים מסכימים</h2>
-  <p class="note">גשם מצטבר בתל אביב לפי ארבעה מודלים. קו מקווקו: AIFS, "קרוב משפחה" של ECMWF ולכן לא עד בלתי תלוי.</p>
-  <div class="say"><p id="agree" class="wait">טוען…</p><p id="open"></p></div>
-  <div class="fig"><svg id="rchart" role="img" aria-label="גשם מצטבר לפי מודל"></svg></div>
-  <div class="keys" id="rkeys"></div>
-  <div class="scroll"><table id="blocks"></table></div>
- </section>
-
- <section class="panel" id="trend">
-  <h2>מגמה ל־15 יום</h2>
-  <p class="note">מקסימום ומינימום יומיים לפי האנסמבל, מול הממוצע הרב־שנתי (1991–2020) לאותם תאריכים.</p>
-  <ul class="bul" id="ttext"><li class="wait">טוען…</li></ul>
-  <div class="fig"><svg id="trchart" role="img" aria-label="מגמת טמפרטורה ל־15 יום"></svg></div>
-  <div class="keys">
-   <span><i style="background:var(--hot);height:3px"></i>מקסימום (חציון)</span><span><i style="background:var(--cold);height:3px"></i>מינימום (חציון)</span>
-   <span><i style="background:color-mix(in srgb,var(--soft) 22%,transparent)"></i>80% מהתרחישים</span><span>קו מקווקו: ממוצע רב־שנתי</span>
-  </div>
- </section>
-
- <section class="panel" id="status">
-  <h2>מצב הנתונים</h2>
-  <p class="note">נבדק מחדש בכל טעינה ובכל רענון: מי ענה, ואילו פרמטרים הגיעו מכל מקור.</p>
-  <div class="scroll"><table id="stab"><tbody><tr><td class="wait">בודק…</td></tr></tbody></table></div>
- </section>
-
- <section class="panel">
-  <h2>איך זה מחושב</h2>
-  <details><summary>גשם בשעתיים הקרובות</summary>
-   <p>הדף מוריד את 7 תמונות המכ״ם האחרונות (כל 10 דקות), משווה כל זוג תמונות במרחק 10–30 דקות כדי למדוד לאן ענני הגשם זזים, ולוקח את התוצאה האמצעית. אחר כך הוא מזיז את הגשם קדימה בזמן ובודק, לכל אזור בעיר, איזה חלק מהסביבה שלו יהיה רטוב. הסביבה גדלה עם הזמן, כי אי־הוודאות גדלה. החישוב לא רואה ענני גשם שעוד לא נוצרו, ולכן הוא אמין בעיקר לשעה הקרובה.</p>
+  <p class="dev" id="dev" hidden></p>
+  <details class="deep"><summary>מאחורי הקלעים: המכ״ם והתנועה של הגשם</summary>
+   <p class="note" id="maptime"></p>
+   <div class="map" id="map"></div>
+   <p class="move" id="move"></p>
+   <p id="devx" class="note"></p>
+   <p>איך זה מחושב: הדף מוריד את 7 תמונות המכ״ם האחרונות (כל 10 דקות), משווה כל זוג תמונות במרחק 10–30 דקות כדי למדוד לאן ענני הגשם זזים, ולוקח את התוצאה האמצעית. אחר כך הוא מזיז את הגשם קדימה בזמן ובודק, לכל אזור בעיר, איזה חלק מהסביבה שלו יהיה רטוב. הסביבה גדלה עם הזמן, כי אי־הוודאות גדלה. החישוב לא רואה ענני גשם שעוד לא נוצרו, ולכן הוא אמין בעיקר לשעה הקרובה.</p>
+   <p>תאים חדשים: המכ״ם רואה רק גשם שכבר קיים. כדי להעריך אם יתפתחו תאים חדשים, הדף בודק את ה־CAPE, כמות האנרגיה שזמינה לאוויר שעולה, בנקודה מעל הים כ־30 ק״מ ממערב לעיר, שם נוצרים רוב התאים בחורף. לכל שעה לוקחים את הערך האמצעי מבין חמישה מודלים (ECMWF, ‏ICON, ‏GFS, ‏UKMO, ‏ARPEGE), ולשש השעות הקרובות את השיא. הספים הם כללי אצבע ולא כיול: עד 100 J/kg נמוך, 100–400 בינוני, 400–1,000 גבוה, ומעל זה גבוה מאוד. CAPE גבוה הוא תנאי ולא הבטחה.</p>
   </details>
-  <details><summary>טמפרטורה</summary>
+ </section>
+
+ <section class="panel" id="days" aria-labelledby="h-days">
+  <h2 id="h-days">הערב, מחר ומחרתיים</h2>
+  <div class="scards" id="scards"><p class="wait">טוען תחזית…</p></div>
+  <p class="note">ההמלצות על לבוש ומטרייה הן כלליות. "מרגיש כמו" מביא בחשבון רוח ולחות, לא שמש.</p>
+  <details class="deep"><summary>מאחורי הקלעים: הטמפרטורה לפי המודלים</summary>
+   <p class="note">ממוצע משוקלל של שישה מודלים, וטווח של כ־120 תרחישי אנסמבל.</p>
+   <p class="note" id="sea" hidden></p>
+   <div class="cards" id="cards"></div>
+   <div class="fig"><svg id="tchart" role="img" aria-label="טמפרטורה לפי שעה ל־72 השעות הקרובות"></svg></div>
+   <div class="keys">
+    <span><i style="background:var(--ink);height:3px"></i>התחזית המשוקללת</span>
+    <span><i style="background:repeating-linear-gradient(90deg,var(--cold) 0 6px,transparent 6px 10px);height:3px"></i>מרגיש כמו</span>
+    <span><i style="background:color-mix(in srgb,var(--hot) 35%,transparent)"></i>טווח המודלים</span>
+    <span><i style="background:color-mix(in srgb,var(--hot) 14%,transparent)"></i>80% מתרחישי האנסמבל</span>
+   </div>
    <p>ששה מודלים: ICON‑EU (7 ק״מ), ECMWF (9 ק״מ), UKMO (10 ק״מ), ARPEGE (11 ק״מ), GFS ו־AIFS. מודלים ברשת צפופה מקבלים משקל מלא, כי הם מתארים טוב יותר את קו החוף; GFS ו־AIFS משקל נמוך יותר. בכל שעה מחשבים את החציון, מוציאים מודל שרחוק ממנו ביותר מ־3°, וממצעים את השאר. רמת הביטחון נקבעת לפי הפיזור בין כ־120 תרחישי האנסמבל (ECMWF, ‏GEFS, ‏ICON): עד 2° בין התרחיש ה־10% ל־90% זה ביטחון גבוה, עד 4° בינוני.</p>
-   <p>טמפרטורת הים מול תל אביב (מודל ים של Open‑Meteo) נכנסת להסבר של הלילה: כשהרוח בלילה נושבת מהים, האוויר שמגיע לחוף התחמם מעל הים, והמינימום בחוף נשאר קרוב יותר לטמפרטורת הים מאשר בפנים הארץ. אם המודלים צופים מינימום נמוך מהים ב־8° ויותר עם רוח כזו, הדף מתריע שייתכן שהם מגזימים בקירור. הדף לא משנה את המספר עצמו, כי בלי תצפיות אין דרך לדעת בכמה לתקן.</p>
-   <p>"מרגיש כמו" היא הטמפרטורה המורגשת (Apparent Temperature) לפי הנוסחה של Steadman, שבה משתמש שירות המטאורולוגיה האוסטרלי. היא מורידה מעלות לפי מהירות הרוח ומוסיפה לפי הלחות. הלחות מחושבת מהטמפרטורה ומנקודת הטל. לא השתמשנו במדד עומס הקור הקלאסי (Wind Chill), כי הוא מוגדר רק מתחת ל־10°, ובתל אביב זה כמעט לא קורה. המדד לא מביא בחשבון שמש או צל: בשמש ישירה ובלי רוח מרגיש חם יותר מהמספר.</p>
-   <p>מה חסר כדי לדייק עוד: תיקון הטיה מול תחנת המדידה של השירות המטאורולוגי בתל אביב. בלי תצפיות אמיתיות אי אפשר לדעת אם מודל מסוים נוטה, למשל, לחמם את הלילות בחוף.</p>
+   <p>טמפרטורת הים מול תל אביב נכנסת להסבר של הלילה: כשהרוח בלילה נושבת מהים, האוויר שמגיע לחוף התחמם מעל הים, והמינימום בחוף נשאר קרוב לטמפרטורת הים. אם המודלים צופים מינימום נמוך מהים ב־8° ויותר עם רוח כזו, הדף מתריע שייתכן שהם מגזימים בקירור. המספר עצמו לא משתנה, כי בלי תצפיות אין דרך לדעת בכמה לתקן.</p>
+   <p>"מרגיש כמו" היא הטמפרטורה המורגשת (Apparent Temperature) לפי הנוסחה של Steadman, שבה משתמש שירות המטאורולוגיה האוסטרלי. היא מורידה מעלות לפי מהירות הרוח ומוסיפה לפי הלחות. לא השתמשנו במדד עומס הקור הקלאסי (Wind Chill), כי הוא מוגדר רק מתחת ל־10°, ובתל אביב זה כמעט לא קורה.</p>
+   <p>מה חסר כדי לדייק עוד: תיקון הטיה מול תחנת המדידה של השירות המטאורולוגי בתל אביב.</p>
   </details>
-  <details><summary>התפתחות תאי גשם</summary>
-   <p>המכ״ם רואה רק גשם שכבר קיים. כדי להעריך אם יתפתחו תאים חדשים, הדף בודק את ה־CAPE: כמות האנרגיה שזמינה לאוויר שעולה. הבדיקה היא בנקודה מעל הים, כ־30 ק״מ ממערב לעיר, שם נוצרים רוב התאים בחורף בדרכם לחוף. לכל שעה לוקחים את הערך האמצעי מבין חמישה מודלים (ECMWF, ‏ICON, ‏GFS, ‏UKMO, ‏ARPEGE), ולשש השעות הקרובות את השיא. הספים הם כללי אצבע לחורף במזרח הים התיכון ולא כיול: עד 100 J/kg נמוך, 100–400 בינוני, 400–1,000 גבוה, ומעל זה גבוה מאוד. CAPE גבוה הוא תנאי ולא הבטחה: צריך גם לחות ומנגנון שירים את האוויר.</p>
+  <details class="deep" id="rain"><summary>מאחורי הקלעים: גשם לפי המודלים, 72 שעות</summary>
+   <p class="note">"סיכוי לגשם" בכרטיסים הוא החלק מתוך כ־120 תרחישי האנסמבל שבהם יורדים לפחות 0.5 מ״מ באותו חלק של היום. מתחת ל־10% ומעל 90% הדף לא מציג מספר מדויק, כי אנסמבלים נוטים להיות בטוחים מדי. למטה: גשם מצטבר לפי ארבעה מודלים. קו מקווקו: AIFS, "קרוב משפחה" של ECMWF ולכן לא עד בלתי תלוי.</p>
+   <div class="say"><p id="agree" class="wait">טוען…</p><p id="open"></p></div>
+   <div class="fig"><svg id="rchart" role="img" aria-label="גשם מצטבר לפי מודל"></svg></div>
+   <div class="keys" id="rkeys"></div>
+   <div class="scroll" tabindex="0" role="region" aria-label="טבלת גשם לפי מודל"><table id="blocks"></table></div>
+  </details>
+ </section>
+
+ <section class="panel" id="trend" aria-labelledby="h-week">
+  <h2 id="h-week">השבוע הקרוב</h2>
+  <ul class="week" id="week"><li class="wait">טוען…</li></ul>
+  <ul class="bul" id="ttext"></ul>
+  <details class="deep"><summary>מאחורי הקלעים: מגמה ל־15 יום מול הממוצע</summary>
+   <p class="note">מקסימום ומינימום יומיים לפי האנסמבל, מול הממוצע הרב־שנתי (1991–2020) לאותם תאריכים.</p>
+   <div class="fig"><svg id="trchart" role="img" aria-label="מגמת טמפרטורה ל־15 יום"></svg></div>
+   <div class="keys">
+    <span><i style="background:var(--hot);height:3px"></i>מקסימום (חציון)</span><span><i style="background:var(--cold);height:3px"></i>מינימום (חציון)</span>
+    <span><i style="background:color-mix(in srgb,var(--soft) 22%,transparent)"></i>80% מהתרחישים</span><span>קו מקווקו: ממוצע רב־שנתי</span>
+   </div>
+  </details>
+ </section>
+
+ <section class="panel" id="status" aria-labelledby="h-status">
+  <h2 id="h-status">מאחורי הקלעים: מקורות הנתונים</h2>
+  <p class="note" id="status-sum">נבדק מחדש בכל טעינה ובכל רענון.</p>
+  <details class="deep"><summary>מי ענה, אילו פרמטרים הגיעו ומאיזו ריצה</summary>
+   <div class="scroll" tabindex="0" role="region" aria-label="טבלת מקורות הנתונים"><table id="stab"><tbody><tr><td class="wait">בודק…</td></tr></tbody></table></div>
   </details>
  </section>
 

@@ -49,6 +49,32 @@ export async function fetchEnsemble() {
   return { time: d.hourly.time, members, perModel };
 }
 
+// Ensemble precipitation for the chance of rain (8 days, 122 members).
+export async function fetchEnsembleRain() {
+  const d = await getJson(`${ENS}?${q({ hourly: "precipitation", models: ENSEMBLES.map(e => e.key).join(","), forecast_days: 8 })}`);
+  const keys = Object.keys(d.hourly).filter(k => k.startsWith("precipitation") && d.hourly[k].some(x => x != null));
+  if (keys.length < 10) throw new Error("too few members");
+  return { time: d.hourly.time, members: keys.map(k => d.hourly[k]) };
+}
+
+// Share of ensemble members with at least 0.5 mm in [from, to). Null when the window is not covered.
+export function rainChance(er, from, to) {
+  if (!er) return null;
+  const idx = windowIdx(er.time, from, to);
+  if (idx.length < 3) return null;
+  const tot = er.members.map(m => { const v = idx.map(i => m[i]); return v.filter(x => x != null).length >= idx.length * 0.8 ? v.reduce((a, x) => a + (x || 0), 0) : null; })
+    .filter(x => x !== null);
+  if (tot.length < 10) return null;
+  return Math.round(100 * tot.filter(x => x >= BLOCK_RAIN_MM).length / tot.length);
+}
+// Words for a chance; extremes are capped because ensembles are over-confident.
+export function chanceText(p) {
+  if (p == null) return null;
+  const shown = p < 10 ? "פחות מ־10%" : p > 90 ? "מעל 90%" : `${Math.round(p / 10) * 10}%`;
+  const word = p < 10 ? "לא צפוי גשם" : p < 30 ? "סיכוי נמוך לגשם" : p < 60 ? "ייתכן גשם" : "צפוי גשם";
+  return { shown, word };
+}
+
 // When each model last ran, from Open-Meteo's per-model metadata (not rate-limited, CORS-enabled).
 export async function fetchRuns() {
   const list = [...MODELS.map(m => [m.name, `https://api.open-meteo.com/data/${m.meta}/static/meta.json`]),
@@ -119,10 +145,10 @@ export function capeByBlock(cape) { // "YYYY-MM-DD|H" -> level, H in 0/6/12/18
 // --- time helpers: Open-Meteo returns local times like "2026-12-06T21:00" ---
 export const todayIL = (ts = Date.now()) => new Date(ts).toLocaleDateString("en-CA", { timeZone: TZ });
 export const hourIL = (ts = Date.now()) => +new Date(ts).toLocaleTimeString("en-GB", { hour: "2-digit", hour12: false, timeZone: TZ }).slice(0, 2);
-const addDays = (date, n) => { const [y, m, d] = date.split("-").map(Number); return new Date(Date.UTC(y, m - 1, d + n)).toISOString().slice(0, 10); };
+export const addDays = (date, n) => { const [y, m, d] = date.split("-").map(Number); return new Date(Date.UTC(y, m - 1, d + n)).toISOString().slice(0, 10); };
 const weekday = date => { const [y, m, d] = date.split("-").map(Number); return new Date(Date.UTC(y, m - 1, d)).getUTCDay(); };
 export const dayName = (date, today) => date === today ? "היום" : date === addDays(today, 1) ? "מחר" : date === addDays(today, 2) ? "מחרתיים" : `יום ${DAYS[weekday(date)]}`;
-const at = (date, h) => `${date}T${String(h).padStart(2, "0")}:00`;
+export const at = (date, h) => `${date}T${String(h).padStart(2, "0")}:00`;
 
 function pct(sorted, p) {
   if (!sorted.length) return null;
@@ -257,24 +283,37 @@ function drivers(models, idx, kind, ext, sea = null) {
   return out;
 }
 
+function skyMean(models, from, to) {
+  const idx = windowIdx(models[0].time, from, to);
+  const v = idx.map(i => blend(models, i, "cloud_cover")).filter(x => x != null);
+  return v.length ? Math.round(v.reduce((a, x) => a + x, 0) / v.length) : null;
+}
+const WIND_KEY = "wind_speed_10m";
+export function windMax(models, from, to) {
+  const v = windowIdx(models[0].time, from, to).map(i => blend(models, i, WIND_KEY)).filter(x => x != null);
+  return v.length ? Math.round(Math.max(...v)) : null;
+}
+
 // Cards for tonight, tomorrow and the day after.
 export function temperaturePeriods(models, ens, nowTs = Date.now(), sea = null) {
   const today = todayIL(nowTs), h = hourIL(nowTs);
   const nowStr = at(today, h);
   const d1 = addDays(today, 1), d2 = addDays(today, 2);
   const cards = [];
-  const card = (title, sub, from, to, kind) => {
+  const card = (title, sub, from, to, kind, win) => {
     const e = extreme(models, ens, from, to, kind);
-    if (e) cards.push({ title, sub, kind, ...e, drivers: drivers(models, e.idx, kind, e, sea) });
+    if (e) cards.push({ title, sub, kind, ...e, win, sky: skyMean(models, win[0], win[1]), drivers: drivers(models, e.idx, kind, e, sea) });
   };
-  if (h < 15) card("היום", "המקסימום עד הערב", nowStr, at(today, 18), "max");
-  card(h < 18 ? "הערב והלילה" : "הלילה", "המינימום עד הבוקר", h < 18 ? at(today, 18) : (h < 23 ? at(today, h + 1) : at(d1, 0)), at(d1, 9), "min");
+  if (h < 15) card("היום", "המקסימום עד הערב", nowStr, at(today, 18), "max", [nowStr, at(today, 18)]);
+  const nightFrom = h < 18 ? at(today, 18) : (h < 23 ? at(today, h + 1) : at(d1, 0));
+  card(h < 18 ? "הערב והלילה" : "הלילה", "המינימום עד הבוקר", nightFrom, at(d1, 9), "min", [h < 15 ? at(today, 18) : nowStr, at(d1, 7)]);
   for (const [date, title] of [[d1, "מחר"], [d2, "מחרתיים"]]) {
     const hi = extreme(models, ens, at(date, 9), at(date, 18), "max");
     const lo = extreme(models, ens, at(date, 18), at(addDays(date, 1), 9), "min");
     if (!hi) continue;
     const nightDrv = lo ? drivers(models, lo.idx, "min", lo, sea).filter(d => /^(רוח מהים|רוח יבשתית|המינימום של המודלים)/.test(d)).map(d => "בלילה: " + d) : [];
-    cards.push({ title, sub: `יום ${DAYS[weekday(date)]}`, kind: "day", ...hi, night: lo, drivers: [...drivers(models, hi.idx, "max", hi), ...nightDrv] });
+    cards.push({ title, sub: `יום ${DAYS[weekday(date)]}`, kind: "day", ...hi, night: lo,
+      win: [at(date, 7), at(addDays(date, 1), 0)], sky: skyMean(models, at(date, 7), at(date, 18)), drivers: [...drivers(models, hi.idx, "max", hi), ...nightDrv] });
   }
   return cards.map(({ idx, night, ...c }) => ({ ...c, night: night ? (({ idx, ...n }) => n)(night) : null }));
 }

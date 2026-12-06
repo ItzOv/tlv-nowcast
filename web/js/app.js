@@ -2,13 +2,14 @@ import { CLASSES } from "./config.js";
 import * as NC from "./nowcast.js";
 import * as F from "./forecast.js";
 import { drawMap } from "./map.js";
+import * as S from "./simple.js";
 import { hhmm, summarizeZone, zoneLine, headline, motionLine } from "./words.js";
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const COL = { light: "var(--c-light)", moderate: "var(--c-moderate)", heavy: "var(--c-heavy)", vheavy: "var(--c-vheavy)" };
 const MODEL_COL = { "ECMWF": "#0b6fa4", "ICON-EU": "#17a985", "GFS": "#e07b00", "AIFS": "#7a8a96" };
-const state = { lut: null, climo: null, radar: null, models: null, ens: null, sea: null, cape: null, st: {} };
+const state = { lut: null, climo: null, radar: null, models: null, ens: null, sea: null, cape: null, er: null, st: {} };
 const charts = {};
 
 // ---------- radar nowcast ----------
@@ -56,7 +57,9 @@ function cell(s) {
 
 // ---------- models ----------
 async function runModels() {
-  const [m, e, sea, cape, runs] = await Promise.allSettled([F.fetchModels(), F.fetchEnsemble(), F.fetchSea(), F.fetchCape(), F.fetchRuns()]);
+  const [m, e, sea, cape, runs, er] = await Promise.allSettled([F.fetchModels(), F.fetchEnsemble(), F.fetchSea(), F.fetchCape(), F.fetchRuns(), F.fetchEnsembleRain()]);
+  state.er = er.status === "fulfilled" ? er.value : null;
+  state.st.er = state.er ? { n: state.er.members.length } : { error: er.reason?.message };
   state.st.runs = runs.status === "fulfilled" ? runs.value : {};
   state.models = m.status === "fulfilled" ? m.value : null;
   state.ens = e.status === "fulfilled" ? e.value : null;
@@ -71,6 +74,7 @@ async function runModels() {
   renderDev();
   if (!state.models) {
     $("cards").innerHTML = `<p class="err">המודלים לא זמינים כרגע (${esc(m.reason?.message)}). ננסה שוב בעוד שעה.</p>`;
+    $("scards").innerHTML = `<p class="err">התחזית לא זמינה כרגע. ננסה שוב בעוד שעה.</p>`;
     $("agree").innerHTML = `<span class="err">המודלים לא זמינים כרגע.</span>`;
   } else {
     renderTemp();
@@ -83,7 +87,8 @@ async function runModels() {
 function renderDev() {
   const el = $("dev"), c = state.cape && F.convection(state.cape);
   el.hidden = !c;
-  if (c) el.innerHTML = `<b>תאים חדשים בשש השעות הקרובות:</b> <span class="lv lv-${c.key}">${esc(c.label)}</span> ${esc(c.text)} <span class="note">(CAPE מעל הים עד כ־${c.peak} J/kg, לפי ${c.n} מודלים)</span>`;
+  if (c) el.innerHTML = `<b>גשם חדש שהמכ״ם עוד לא רואה:</b> <span class="lv lv-${c.key}">סיכוי ${esc(c.label)}</span> ${esc(c.text)}`;
+  $("devx").textContent = c ? `CAPE מעל הים בשש השעות הקרובות: עד כ־${c.peak} J/kg, לפי ${c.n} מודלים (רמה: ${c.label}).` : "";
 }
 
 // "מרגיש כמו 11° · רוח מערבית 20 קמ״ש · לחות 70%"
@@ -98,19 +103,39 @@ function feelWord(k) {
   const d = Math.round(k.feels) - Math.round(k.t), why = k.wind >= 12 ? ", בגלל הרוח" : k.rh != null && k.rh < 40 ? ", בגלל האוויר היבש" : "";
   return d <= -4 ? `מרגיש קר בהרבה מהמדחום${why}` : d <= -2 ? `מרגיש קר יותר מהמדחום${why}` : d >= 2 ? "מרגיש חם יותר מהמדחום, בגלל הלחות" : "מרגיש בערך כמו המדחום";
 }
+function nowChance() {
+  const h = F.hourIL(), d = F.todayIL();
+  const from = F.at(d, h), to = h + 6 <= 23 ? F.at(d, h + 6) : F.at(F.addDays(d, 1), h + 6 - 24);
+  const c = F.chanceText(F.rainChance(state.er, from, to));
+  return c ? `סיכוי לגשם בשש השעות הקרובות: ${c.shown}<br>` : "";
+}
 function renderNow(models) {
   const k = F.nowConditions(models), el = $("nowc");
   el.hidden = !k || k.t == null;
   if (el.hidden) return;
-  el.innerHTML = `<div class="now-t"><span class="lbl">עכשיו</span><span class="v">${Math.round(k.t)}°</span></div>` +
+  el.innerHTML = `<div class="now-t"><span class="lbl">טמפרטורה</span><span class="v">${Math.round(k.t)}°</span></div>` +
     (k.feels != null ? `<div class="now-t"><span class="lbl">מרגיש כמו</span><span class="v feelv">${Math.round(k.feels)}°</span></div>` : "") +
-    `<div class="now-d">${k.feels != null ? `<b>${esc(feelWord(k))}.</b><br>` : ""}${k.wind != null ? `רוח ${esc(k.dir)} ${k.wind} קמ״ש` : ""}${k.rh != null ? ` · לחות ${k.rh}%` : ""}<br><span class="note">לפי המודלים לשעה הנוכחית, לא מדידה</span></div>`;
+    `<div class="now-d">${k.feels != null ? `<b>${esc(feelWord(k))}.</b><br>` : ""}${nowChance()}${k.wind != null ? `רוח ${esc(k.dir)} ${k.wind} קמ״ש` : ""}${k.rh != null ? ` · לחות ${k.rh}%` : ""}<br><span class="note">לפי המודלים לשעה הנוכחית, לא מדידה</span></div>`;
+}
+
+function renderSimple(cards, models) {
+  $("scards").innerHTML = cards.map(c => S.simpleCard(c, models, state.er)).map(c => {
+    const temps = [c.hi != null ? `<span class="hi">${c.hi}°</span>` : "", c.lo != null ? `<span class="lo">${c.lo}°</span>` : ""].filter(Boolean);
+    const say = c.hi != null && c.lo != null ? `מקסימום ${c.hi} מעלות, בלילה ${c.lo} מעלות` : c.lo != null ? `מינימום ${c.lo} מעלות` : `מקסימום ${c.hi} מעלות`;
+    return `<article class="sc" aria-label="${esc(c.title)}"><h3>${esc(c.title)}</h3><div class="s">${esc(c.sub)}</div>
+      <div class="row"><span class="ic" aria-hidden="true">${c.icon}</span><div><div class="temps" aria-label="${esc(say)}">${temps.join(" <small aria-hidden=\"true\">/</small> ")}</div><div class="sky">${esc(c.word)}</div></div></div>
+      ${c.feels != null ? `<p>מרגיש כמו <b>${Math.round(c.feels)}°</b>${c.feelsNight != null ? `, ובלילה <b>${Math.round(c.feelsNight)}°</b>` : ""}</p>` : ""}
+      ${c.chance ? `<p class="ch">${esc(c.chance.word)} · ${esc(c.chance.shown)}</p>` : ""}
+      <p class="s">${esc(S.certainText(c.certain))}</p>
+      <ul>${c.tips.map(t => `<li>${esc(t)}</li>`).join("")}</ul></article>`;
+  }).join("");
 }
 
 function renderTemp() {
   const { models, failed } = state.models;
   renderNow(models);
   const cards = F.temperaturePeriods(models, state.ens, Date.now(), state.sea);
+  renderSimple(cards, models);
   const sst = F.seaAt(state.sea, null);
   $("sea").hidden = sst === null;
   if (sst !== null) $("sea").textContent = `טמפרטורת הים מול תל אביב: ${sst}°.`;
@@ -138,7 +163,7 @@ function renderRain() {
   $("open").textContent = r.open;
   $("rkeys").innerHTML = r.series.map(s => `<span><i style="background:${MODEL_COL[s.name]};height:3px"></i>${esc(s.name)} · ${s.total} מ״מ</span>`).join("");
   const names = r.series.map(s => s.name);
-  const shade = v => v >= 5 ? "var(--c-moderate);color:#fff" : v >= 0.5 ? "var(--c-light)" : "transparent";
+  const shade = v => v >= 5 ? "#0b6fa4;color:#fff" : v >= 0.5 ? "var(--c-light);color:#0d1b26" : "transparent";
   const cb = state.cape ? F.capeByBlock(state.cape) : null;
   const badge = { wet: '<span class="badge b-wet">גשם</span>', open: '<span class="badge b-open">פתוח</span>', dry: '<span class="badge b-dry">יבש</span>' };
   $("blocks").innerHTML = `<thead><tr><th>מתי</th>${names.map(n => `<th style="text-align:center">${esc(n)}</th>`).join("")}<th>הסכמה</th>${cb ? "<th>תאים</th>" : ""}</tr></thead><tbody>` +
@@ -149,6 +174,9 @@ function renderRain() {
 
 function renderTrend() {
   const t = F.trend(state.ens, state.climo);
+  $("week").innerHTML = S.week(t.days, state.er).map(d => `<li><span class="d">${esc(d.label === "מחר" || d.label === "מחרתיים" ? d.label : d.label.replace("יום ", ""))}</span>
+    <span aria-hidden="true">${d.icon}</span><span class="c">${!d.chance ? "" : d.chance.word === "לא צפוי גשם" ? "יבש" : `${esc(d.chance.word)} (${esc(d.chance.shown)})`}</span>
+    <span class="t"><span class="hi">${d.hi}°</span> / <span class="lo">${d.lo}°</span></span></li>`).join("") || "<li>אין מספיק נתונים.</li>";
   $("ttext").innerHTML = t.text.map(x => `<li>${esc(x)}</li>`).join("") || "<li>אין מספיק נתונים.</li>";
   charts.tr = () => drawTrend(t.days);
   charts.tr();
@@ -194,6 +222,7 @@ function renderStatus() {
       row(e.name, "אנסמבל", e.got >= e.expect ? (rk === "stale" ? "part" : "ok") : e.got ? "part" : "bad", `${rt} · ${e.got} מתוך ${e.expect} תרחישים`);
     }
   }
+  if (st.er) row("סיכוי לגשם", "אנסמבל משקעים", st.er.error ? "bad" : st.er.n >= 100 ? "ok" : "part", st.er.error ? errHe(st.er.error) : `${st.er.n} מתוך 122 תרחישים`);
   if (st.cape) {
     if (st.cape.error) row("CAPE", "התפתחות תאים", "bad", errHe(st.cape.error));
     else row("CAPE", "התפתחות תאים", st.cape.missing.length ? "part" : "ok",
@@ -205,12 +234,16 @@ function renderStatus() {
   if (!st.models || !st.radar) return; // wait for both before the summary line
   const when = st.checked ? ` · נבדק ב־${hhmm(st.checked)}` : "";
   $("health").innerHTML = gaps.length
-    ? `<a href="#status">⚠ ${gaps.length === 1 ? "מקור אחד חסר או חלקי" : `${gaps.length} מקורות חסרים או חלקיים`} (${rows.length - gaps.length} מתוך ${rows.length} תקינים)${when}</a>`
-    : `<a href="#status">✓ כל ${rows.length} המקורות ענו במלואם${when}</a>`;
+    ? `<a href="#status">⚠ חלק מהנתונים חסרים כרגע, והתחזית פחות מדויקת${when}</a>`
+    : `<a href="#status">✓ הנתונים עדכניים${when}</a>`;
+  $("status-sum").innerHTML = gaps.length
+    ? `${rows.length - gaps.length} מתוך ${rows.length} מקורות תקינים. חסר או חלקי: ${gaps.map(g => `<bdi>${esc(g)}</bdi>`).join(", ")}.`
+    : `כל ${rows.length} המקורות ענו במלואם.`;
 }
 
 // ---------- charts ----------
 function frame(svg, pad = { l: 34, r: 10, t: 14, b: 26 }) {
+  if (!svg.clientWidth) return null; // inside a closed "behind the scenes" section: drawn when opened
   const W = svg.clientWidth, H = svg.clientHeight;
   svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
   return { W, H, pad, iw: W - pad.l - pad.r, ih: H - pad.t - pad.b };
@@ -227,7 +260,7 @@ function yAxis(f, Y, lo, hi, unit) {
 
 function drawTemp(s) {
   const svg = $("tchart"); if (!s.length) return;
-  const f = frame(svg);
+  const f = frame(svg); if (!f) return;
   const all = s.flatMap(p => [p.lo, p.hi, p.p10, p.p90, p.blend, p.feels]).filter(v => v !== null);
   const lo = Math.floor(Math.min(...all) - 1), hi = Math.ceil(Math.max(...all) + 1);
   const X = i => f.pad.l + f.iw * i / (s.length - 1), Y = v => f.pad.t + f.ih * (1 - (v - lo) / (hi - lo));
@@ -259,7 +292,7 @@ function drawTemp(s) {
 }
 
 function drawRain(r) {
-  const svg = $("rchart"); const f = frame(svg);
+  const svg = $("rchart"); const f = frame(svg); if (!f) return;
   const n = r.times.length, max = Math.max(1, ...r.series.map(s => s.total)) * 1.1;
   const X = i => f.pad.l + f.iw * i / (n - 1), Y = v => f.pad.t + f.ih * (1 - v / max);
   let g = yAxis(f, Y, 0, max, "");
@@ -276,7 +309,7 @@ function drawRain(r) {
 
 function drawTrend(days) {
   const svg = $("trchart"); if (days.length < 2) return;
-  const f = frame(svg, { l: 34, r: 10, t: 14, b: 40 });
+  const f = frame(svg, { l: 34, r: 10, t: 14, b: 40 }); if (!f) return;
   const all = days.flatMap(d => [...d.max, ...d.min, ...(d.normal || [])]).filter(v => v !== null);
   const lo = Math.floor(Math.min(...all) - 1), hi = Math.ceil(Math.max(...all) + 1);
   const X = i => f.pad.l + f.iw * i / (days.length - 1), Y = v => f.pad.t + f.ih * (1 - (v - lo) / (hi - lo));
@@ -300,6 +333,18 @@ function drawTrend(days) {
 
 const ro = new ResizeObserver(() => Object.values(charts).forEach(fn => fn()));
 ["tchart", "rchart", "trchart"].forEach(id => ro.observe($(id)));
+
+// "מצב מתקדם": opens every behind-the-scenes section, remembered for the next visit.
+function setMode(expert) {
+  $("mode").setAttribute("aria-pressed", String(expert));
+  document.querySelectorAll("details.deep").forEach(d => { d.open = expert; });
+  try { localStorage.setItem("tlv-mode", expert ? "expert" : "simple"); } catch {}
+}
+$("mode").addEventListener("click", () => setMode($("mode").getAttribute("aria-pressed") !== "true"));
+document.querySelectorAll("details.deep").forEach(d => d.addEventListener("toggle", () => {
+  if (d.open) requestAnimationFrame(() => { Object.values(charts).forEach(fn => fn()); if (state.radar) drawMap($("map"), state.radar.latest.dbz, state.radar.motion); });
+}));
+try { if (localStorage.getItem("tlv-mode") === "expert") setMode(true); } catch {}
 
 async function start() {
   try { state.climo = await (await fetch("data/climo.json")).json(); } catch { state.climo = null; }

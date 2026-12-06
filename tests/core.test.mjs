@@ -156,3 +156,24 @@ test("feels like: humidity from dew point and apparent temperature", () => {
   const tm = F.temperaturePeriods(models, null, now).find(c => c.title === "מחר");
   assert.ok(tm.cond?.feels != null && tm.night?.cond?.feels != null);
 });
+
+import * as S from "../web/js/simple.js";
+
+test("plain layer: chance of rain from ensemble members, words and tips", () => {
+  const now = Date.now(), models = fakeModels(now);
+  const time = models[0].time;
+  // 20 members, 12 of them wet tomorrow afternoon
+  const members = Array.from({ length: 20 }, (_, k) => time.map(t => (k < 12 && t.slice(0, 10) === F.addDays(F.todayIL(now), 1) && +t.slice(11, 13) === 15 ? 2 : 0)));
+  const er = { time, members };
+  const d1 = F.addDays(F.todayIL(now), 1);
+  assert.equal(F.rainChance(er, F.at(d1, 7), F.at(F.addDays(d1, 1), 0)), 60);
+  assert.equal(F.chanceText(60).word, "צפוי גשם");
+  assert.equal(F.chanceText(3).shown, "פחות מ־10%");
+  const card = F.temperaturePeriods(models, null, now).find(c => c.title === "מחר");
+  const sc = S.simpleCard(card, models, er);
+  assert.equal(sc.word, "גשום");
+  assert.ok(sc.tips.some(t => t.includes("מטרייה")), sc.tips.join("|"));
+  assert.ok(sc.tips.some(t => t.startsWith("👕 ביום:")));
+  assert.equal(S.clothing(10), "מעיל");
+  assert.equal(S.skyWord(10, 5).word, "בהיר");
+});
