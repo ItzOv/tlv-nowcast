@@ -55,7 +55,7 @@ export function simpleCard(card, models, er) {
 // The coming week, one line a day, from the 15-day ensemble trend plus the chance of rain where covered.
 export function week(days, er, n = 7) {
   return days.slice(1, 1 + n).map(d => {
-    const p = rainChance(er, at(d.date, 6), at(addDays(d.date, 1), 0));
+    const p = rainChance(er, at(d.date, 7), at(addDays(d.date, 1), 0)); // same window as the day cards
     return { label: d.label, dow: d.dow, date: d.date, hi: Math.round(d.max[1]), lo: Math.round(d.min[1]),
       chance: chanceText(p), icon: p == null ? "" : p >= 60 ? "🌧️" : p >= 30 ? "🌦️" : "",
       vsNormal: d.normal ? Math.round(d.max[1] - d.normal[0]) : null };

@@ -26,7 +26,8 @@ async function runRadar() {
     state.radar = { latest, motion, zones, zsum };
     state.st.radar = { n: frames.length, latest: latest.time };
     $("title").textContent = title;
-    $("sub").textContent = sub;
+    state.radar.sub = sub;
+    updateSub();
     $("meta").textContent = `תל אביב · מכ״ם ${hhmm(latest.time)}`;
     $("valid").textContent = `לפי המכ״ם של ${hhmm(latest.time)}. אמין בעיקר עד ${hhmm(latest.time + 3600)}.`;
     $("lanes").innerHTML = zsum.map(([z, s], zi) => {
@@ -103,11 +104,24 @@ function feelWord(k) {
   const d = Math.round(k.feels) - Math.round(k.t), why = k.wind >= 12 ? ", בגלל הרוח" : k.rh != null && k.rh < 40 ? ", בגלל האוויר היבש" : "";
   return d <= -4 ? `מרגיש קר בהרבה מהמדחום${why}` : d <= -2 ? `מרגיש קר יותר מהמדחום${why}` : d >= 2 ? "מרגיש חם יותר מהמדחום, בגלל הלחות" : "מרגיש בערך כמו המדחום";
 }
-function nowChance() {
+// Chance of rain over the next six hours, with the end time spelled out.
+function sixHours() {
   const h = F.hourIL(), d = F.todayIL();
   const from = F.at(d, h), to = h + 6 <= 23 ? F.at(d, h + 6) : F.at(F.addDays(d, 1), h + 6 - 24);
-  const c = F.chanceText(F.rainChance(state.er, from, to));
-  return c ? `סיכוי לגשם בשש השעות הקרובות: ${c.shown}<br>` : "";
+  const p = F.rainChance(state.er, from, to);
+  return p == null ? null : { p, c: F.chanceText(p), until: to.slice(11, 16) };
+}
+function nowChance() {
+  const x = sixHours();
+  return x ? `סיכוי לגשם עד ${x.until}: ${x.c.shown}<br>` : "";
+}
+// Radar says the next two hours; when it is dry there but the models expect rain later, say so.
+function updateSub() {
+  if (!state.radar) return;
+  let sub = state.radar.sub || "";
+  const dry = state.radar.zsum.every(([, z]) => z.state === "dry"), x = sixHours();
+  if (dry && x && x.p >= 30) sub = `${x.p >= 60 ? "אבל בהמשך צפוי גשם" : "בהמשך ייתכן גשם"}: סיכוי ${x.c.shown} עד ${x.until}.`;
+  $("sub").textContent = sub;
 }
 function renderNow(models) {
   const k = F.nowConditions(models), el = $("nowc");
@@ -134,6 +148,7 @@ function renderSimple(cards, models) {
 function renderTemp() {
   const { models, failed } = state.models;
   renderNow(models);
+  updateSub();
   const cards = F.temperaturePeriods(models, state.ens, Date.now(), state.sea);
   renderSimple(cards, models);
   const sst = F.seaAt(state.sea, null);
