@@ -191,6 +191,13 @@ async function load() {
   }
   $("meta").textContent = `תל אביב · עודכן ${data.generated_hhmm}`;
   if (data.nowcast) renderNow(data.nowcast);
+  const ageMin = Math.round((Date.now() / 1000 - (data.nowcast?.radar_time || data.generated)) / 60);
+  if (ageMin > 30) {
+    const ago = ageMin < 90 ? `${ageMin} דקות` : `${Math.round(ageMin / 60)} שעות`;
+    $("title").textContent = "התחזית לא עדכנית";
+    $("sub").textContent = `המכ״ם האחרון כאן מלפני ${ago}. אל תסתמך על התחזית לשעתיים הקרובות עד העדכון הבא.`;
+    $("now").style.opacity = .45;
+  }
   else { $("title").textContent = "המכ״ם לא זמין כרגע"; $("sub").textContent = "ננסה שוב בעדכון הבא."; $("now").style.display = "none"; }
   if (data.models) renderModels(data.models);
   else $("models").innerHTML = '<h2>72 השעות הקרובות</h2><p class="note err">המודלים לא זמינים כרגע. ננסה שוב בעדכון הבא.</p>';
