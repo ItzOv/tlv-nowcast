@@ -1,11 +1,11 @@
-name: Update forecast page
+name: Publish forecast page
 
+# The page computes the forecast in the visitor's browser, so it only needs
+# publishing when the code changes.
 on:
-  schedule:
-    - cron: "*/10 * * * *"   # GitHub may start scheduled runs a few minutes late
-  workflow_dispatch:
   push:
     branches: [main]
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -17,7 +17,7 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  build-and-deploy:
+  deploy:
     runs-on: ubuntu-latest
     timeout-minutes: 8
     environment:
@@ -25,15 +25,15 @@ jobs:
       url: ${{ steps.deploy.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-node@v4
         with:
-          python-version: "3.12"
-          cache: pip
-      - run: pip install -r requirements.txt pytest
-      - run: python -m pytest -q tests
-      - run: python build.py
+          node-version: 22
+      - run: npm test
+      - name: Climate normals (1991-2020)
+        run: node scripts/climo.mjs
+        continue-on-error: true
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: public
+          path: web
       - id: deploy
         uses: actions/deploy-pages@v4

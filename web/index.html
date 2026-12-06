@@ -3,52 +3,64 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>גשם בתל אביב, עכשיו</title>
+<title>מזג האוויר בתל אביב</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;800&display=swap" rel="stylesheet">
 <style>
-/* VOICE: a calm, exact heads-up: will it rain on me in the next two hours, and do the models agree on the days ahead.
-   IDEA: the radar operator's strip chart: each part of the city gets a lane, time runs along it, rain shows as colour.
-   PICTURE: four lanes over 120 minutes, coloured by chance and intensity, then the radar map with the motion arrow.
-   COLOUR and TYPE: deep sea blue band, white panels, radar colours (light blue, blue, yellow, red) for rain, sand for dry; Heebo.
-   LAYOUT: one column up to 860px: headline, lanes, map, 72-hour model comparison, sources. */
+/* VOICE: a calm, exact heads-up for one city: will it rain on me soon, how warm will it get, what is the week doing.
+   IDEA: the forecaster's desk sheet: radar lanes for the next two hours, then temperature cards with their reasons.
+   PICTURE: four rain lanes over 120 minutes; temperature cards with a band chart; radar map; 15-day trend.
+   COLOUR and TYPE: deep sea blue band, white panels; radar colours for rain, warm orange for highs, sea blue for lows; Heebo.
+   LAYOUT: one column up to 900px; card grid that stacks on phones. */
 :root{color-scheme:light dark;
  --bg:light-dark(#0b3550,#071f30);--panel:light-dark(#ffffff,#0f2a3d);--ink:light-dark(#0d1b26,#e9f1f6);
- --soft:light-dark(#51636f,#9fb3c1);--line:light-dark(#e3e9ee,#1f3c52);--dry:light-dark(#f3ecd9,#2a3a45);
- --c-light:#78cdeb;--c-moderate:#198cc8;--c-heavy:#ffcd00;--c-vheavy:#e12828;--accent:light-dark(#0b6fa4,#5fc0ee)}
+ --soft:light-dark(#51636f,#9fb3c1);--line:light-dark(#e3e9ee,#1f3c52);--dry:light-dark(#f3ecd9,#2a3a45);--tint:light-dark(#f2f7fa,#132f43);
+ --c-light:#78cdeb;--c-moderate:#198cc8;--c-heavy:#ffcd00;--c-vheavy:#e12828;
+ --hot:light-dark(#d9480f,#ff8a4c);--cold:light-dark(#0b6fa4,#5fc0ee);--accent:light-dark(#0b6fa4,#5fc0ee)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Heebo,Arial,sans-serif;overflow-x:clip}
-.wrap{max-width:860px;margin:0 auto;padding:clamp(14px,3vw,28px) 12px 36px}
-.hero{color:#fff;padding:8px 6px 18px}
+.wrap{max-width:900px;margin:0 auto;padding:clamp(14px,3vw,28px) 12px 36px}
+.hero{color:#fff;padding:8px 6px 16px}
 .meta{font-size:14px;opacity:.85;margin:0 0 6px}
 h1{font-size:clamp(28px,6vw,44px);line-height:1.08;margin:0;font-weight:800;text-wrap:balance}
 .sub{font-size:17px;margin:10px 0 0;opacity:.95}
 .panel{background:var(--panel);border-radius:20px;padding:20px clamp(14px,3vw,24px);margin-top:14px;box-shadow:0 14px 34px rgba(0,0,0,.22)}
 h2{font-size:20px;margin:0 0 4px;line-height:1.25}
 .note{color:var(--soft);font-size:14px;margin:0 0 12px}
-/* lanes */
+.wait{color:var(--soft);font-size:15px}
+.err{color:#c2410c;font-weight:500}
+/* rain lanes */
 .lanes{display:grid;gap:12px;margin-top:8px}
 .lane-h{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:baseline}
-.lane-h b{font-size:16px}.lane-h span{font-size:15px}
-.lane-h .wet{color:var(--accent);font-weight:700}
+.lane-h b{font-size:16px}.lane-h span{font-size:15px}.lane-h .wet{color:var(--accent);font-weight:700}
 .strip{direction:ltr;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:2px;height:30px;margin-top:6px}
 .strip i{border-radius:3px;background:var(--dry)}
 .axis{direction:ltr;display:flex;justify-content:space-between;font-size:13px;color:var(--soft);margin-top:6px;font-variant-numeric:tabular-nums}
 .legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13.5px;color:var(--soft);margin-top:14px}
 .legend i{display:inline-block;width:14px;height:14px;border-radius:3px;vertical-align:-2px;margin-inline-end:5px}
+/* temperature cards */
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:12px;margin-top:10px}
+.card{border:1px solid var(--line);border-radius:16px;padding:14px 14px 12px;background:var(--tint)}
+.card h3{margin:0;font-size:17px}.card .s{color:var(--soft);font-size:13.5px}
+.big{font-size:clamp(36px,9vw,46px);font-weight:800;line-height:1.05;margin:8px 0 2px;font-variant-numeric:tabular-nums}
+.big .hi{color:var(--hot)}.big .lo{color:var(--cold)}.big small{font-size:15px;font-weight:500;color:var(--soft)}
+.range{font-size:13.5px;color:var(--soft);margin:2px 0}
+.conf{display:inline-block;font-size:12.5px;font-weight:700;padding:1px 8px;border-radius:99px;margin-top:4px}
+.conf.c-גבוה{background:#d4f2e9;color:#0b5d47}.conf.c-בינוני{background:#fff1c2;color:#7a5a00}.conf.c-נמוך{background:#ffe0d6;color:#8a2b0b}
+.card ul{margin:8px 0 0;padding:0 18px 0 0;font-size:14px}.card li{margin:3px 0}
+.fig{position:relative;height:260px;margin-top:12px}.fig svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.keys{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13.5px;color:var(--soft);margin-top:8px}
+.keys i{display:inline-block;width:18px;height:10px;vertical-align:0;margin-inline-end:6px;border-radius:2px}
 /* map */
-.map{position:relative;border-radius:14px;overflow:hidden;margin-top:10px;background:#cee6f2}
-.map img{display:block;width:100%;height:auto}
+.map{position:relative;border-radius:14px;overflow:hidden;margin-top:10px;background:#cee6f2;min-height:120px}
+.map canvas{display:block;width:100%;height:auto}
 .map span{position:absolute;transform:translate(-50%,-150%);font-size:13px;font-weight:700;color:#0d1b26;background:rgba(255,255,255,.85);padding:0 5px;border-radius:5px;white-space:nowrap}
 .map span.tlv{font-size:14px;background:#0d1b26;color:#fff}
 .move{font-size:16px;margin:12px 0 0}
-/* models */
-.fig{position:relative;height:260px;margin-top:6px}.fig svg{position:absolute;inset:0;width:100%;height:100%}
-.keys{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:14px;margin-top:8px}
-.keys i{display:inline-block;width:18px;height:3px;vertical-align:4px;margin-inline-end:6px}
-.say{margin:14px 0 0;padding:12px 14px;border-radius:12px;background:light-dark(#f2f7fa,#132f43)}
+/* rain 72h */
+.say{margin:12px 0 0;padding:12px 14px;border-radius:12px;background:var(--tint)}
 .say p{margin:0}.say p+p{margin-top:6px}
 .scroll{overflow-x:auto;margin-top:14px}
 table{border-collapse:collapse;width:100%;font-size:14.5px}
@@ -56,10 +68,10 @@ th,td{padding:7px 6px;border-bottom:1px solid var(--line);text-align:start;white
 td.n{text-align:center;font-variant-numeric:tabular-nums;border-radius:6px}
 .badge{font-size:12.5px;padding:2px 8px;border-radius:99px;font-weight:700}
 .b-wet{background:var(--c-moderate);color:#fff}.b-open{background:var(--c-heavy);color:#0d1b26}.b-dry{background:var(--dry);color:var(--soft)}
-footer{color:#d9e6ee;font-size:13.5px;padding:16px 6px 0;line-height:1.6}
-footer a{color:#fff}
-.err{color:#b42318;font-weight:500}
-@media(max-width:520px){.strip{height:26px}th,td{padding:6px 4px;font-size:13px}}
+.bul{margin:10px 0 0;padding:0 18px 0 0}.bul li{margin:4px 0}
+details{margin-top:12px;font-size:14.5px}summary{cursor:pointer;font-weight:700;min-height:32px}
+footer{color:#d9e6ee;font-size:13.5px;padding:16px 6px 0;line-height:1.6}footer a{color:#fff}
+@media(max-width:520px){.strip{height:26px}th,td{padding:6px 4px;font-size:13px}.fig{height:230px}}
 </style>
 </head>
 <body>
@@ -71,144 +83,71 @@ footer a{color:#fff}
  </section>
 
  <section class="panel" id="now">
-  <h2>השעתיים הקרובות, לפי אזור</h2>
-  <p class="note" id="valid">צבע חזק: גשם צפוי. צבע חיוור: גשם אפשרי. חול: יבש.</p>
+  <h2>גשם בשעתיים הקרובות, לפי אזור</h2>
+  <p class="note" id="valid">מוריד את תמונות המכ״ם של השעה האחרונה…</p>
   <div class="lanes" id="lanes"></div>
   <div class="legend">
    <span><i style="background:var(--c-light)"></i>קל</span><span><i style="background:var(--c-moderate)"></i>בינוני</span>
    <span><i style="background:var(--c-heavy)"></i>חזק</span><span><i style="background:var(--c-vheavy)"></i>חזק מאוד</span>
-   <span><i style="background:var(--dry);outline:1px solid var(--line)"></i>יבש</span>
+   <span><i style="background:var(--dry);outline:1px solid var(--line)"></i>יבש</span><span>צבע חיוור: גשם אפשרי</span>
+  </div>
+ </section>
+
+ <section class="panel" id="temp">
+  <h2>טמפרטורה: הערב, מחר ומחרתיים</h2>
+  <p class="note">ממוצע משוקלל של שישה מודלים, וטווח של כ־120 תרחישי אנסמבל. פירוט השיטה בתחתית הדף.</p>
+  <div class="cards" id="cards"><p class="wait">טוען מודלים…</p></div>
+  <div class="fig"><svg id="tchart" role="img" aria-label="טמפרטורה לפי שעה ל־72 השעות הקרובות"></svg></div>
+  <div class="keys">
+   <span><i style="background:var(--ink);height:3px"></i>התחזית המשוקללת</span>
+   <span><i style="background:color-mix(in srgb,var(--hot) 35%,transparent)"></i>טווח המודלים</span>
+   <span><i style="background:color-mix(in srgb,var(--hot) 14%,transparent)"></i>80% מתרחישי האנסמבל</span>
   </div>
  </section>
 
  <section class="panel">
   <h2>המכ״ם עכשיו</h2>
   <p class="note" id="maptime"></p>
-  <div class="map" id="map"><img id="mapimg" alt="מפת מכ״ם של חוף ישראל סביב תל אביב" src="radar.png"></div>
+  <div class="map" id="map"></div>
   <p class="move" id="move"></p>
  </section>
 
- <section class="panel" id="models">
-  <h2>72 השעות הקרובות: על מה המודלים מסכימים</h2>
-  <p class="note">גשם מצטבר בתל אביב לפי ארבעה מודלים. קו מקווקו: AIFS, ש"קרוב משפחה" של ECMWF ולכן לא עד בלתי תלוי.</p>
-  <div class="say"><p id="agree"></p><p id="open"></p></div>
-  <div class="fig"><svg id="chart" role="img" aria-label="גשם מצטבר לפי מודל"></svg></div>
-  <div class="keys" id="keys"></div>
+ <section class="panel" id="rain">
+  <h2>גשם ב־72 השעות הקרובות: על מה המודלים מסכימים</h2>
+  <p class="note">גשם מצטבר בתל אביב לפי ארבעה מודלים. קו מקווקו: AIFS, "קרוב משפחה" של ECMWF ולכן לא עד בלתי תלוי.</p>
+  <div class="say"><p id="agree" class="wait">טוען…</p><p id="open"></p></div>
+  <div class="fig"><svg id="rchart" role="img" aria-label="גשם מצטבר לפי מודל"></svg></div>
+  <div class="keys" id="rkeys"></div>
   <div class="scroll"><table id="blocks"></table></div>
  </section>
 
+ <section class="panel" id="trend">
+  <h2>מגמה ל־15 יום</h2>
+  <p class="note">מקסימום ומינימום יומיים לפי האנסמבל, מול הממוצע הרב־שנתי (1991–2020) לאותם תאריכים.</p>
+  <ul class="bul" id="ttext"><li class="wait">טוען…</li></ul>
+  <div class="fig"><svg id="trchart" role="img" aria-label="מגמת טמפרטורה ל־15 יום"></svg></div>
+  <div class="keys">
+   <span><i style="background:var(--hot);height:3px"></i>מקסימום (חציון)</span><span><i style="background:var(--cold);height:3px"></i>מינימום (חציון)</span>
+   <span><i style="background:color-mix(in srgb,var(--soft) 22%,transparent)"></i>80% מהתרחישים</span><span>קו מקווקו: ממוצע רב־שנתי</span>
+  </div>
+ </section>
+
+ <section class="panel">
+  <h2>איך זה מחושב</h2>
+  <details><summary>גשם בשעתיים הקרובות</summary>
+   <p>הדף מוריד את 7 תמונות המכ״ם האחרונות (כל 10 דקות), משווה כל זוג תמונות במרחק 10–30 דקות כדי למדוד לאן ענני הגשם זזים, ולוקח את התוצאה האמצעית. אחר כך הוא מזיז את הגשם קדימה בזמן ובודק, לכל אזור בעיר, איזה חלק מהסביבה שלו יהיה רטוב. הסביבה גדלה עם הזמן, כי אי־הוודאות גדלה. החישוב לא רואה ענני גשם שעוד לא נוצרו, ולכן הוא אמין בעיקר לשעה הקרובה.</p>
+  </details>
+  <details><summary>טמפרטורה</summary>
+   <p>ששה מודלים: ICON‑EU (7 ק״מ), ECMWF (9 ק״מ), UKMO (10 ק״מ), ARPEGE (11 ק״מ), GFS ו־AIFS. מודלים ברשת צפופה מקבלים משקל מלא, כי הם מתארים טוב יותר את קו החוף; GFS ו־AIFS משקל נמוך יותר. בכל שעה מחשבים את החציון, מוציאים מודל שרחוק ממנו ביותר מ־3°, וממצעים את השאר. רמת הביטחון נקבעת לפי הפיזור בין כ־120 תרחישי האנסמבל (ECMWF, ‏GEFS, ‏ICON): עד 2° בין התרחיש ה־10% ל־90% זה ביטחון גבוה, עד 4° בינוני.</p>
+   <p>מה חסר כדי לדייק עוד: תיקון הטיה מול תחנת המדידה של השירות המטאורולוגי בתל אביב. בלי תצפיות אמיתיות אי אפשר לדעת אם מודל מסוים נוטה, למשל, לחמם את הלילות בחוף.</p>
+  </details>
+ </section>
+
  <footer>
-  <p>מכ״ם: <a href="https://www.rainviewer.com/">RainViewer</a>. מודלים: <a href="https://open-meteo.com/">Open‑Meteo</a> (CC BY 4.0). הדף מתעדכן כל 10 דקות.</p>
-  <p>זו תחזית אוטומטית לטווח קצר: היא מזיזה את הגשם שכבר נמצא במכ״ם לפי התנועה שלו. ענני גשם חדשים יכולים להיווצר מעל הים בתוך 20–30 דקות, ולכן היא אמינה בעיקר לשעה הקרובה.</p>
+  <p>מכ״ם: <a href="https://www.rainviewer.com/">RainViewer</a>. מודלים, אנסמבל ונתוני אקלים: <a href="https://open-meteo.com/">Open‑Meteo</a> (CC BY 4.0), ‏ERA5‑Land של Copernicus.</p>
+  <p>המכ״ם מתעדכן כל 10 דקות והמודלים כל שעה, כל עוד הדף פתוח.</p>
  </footer>
 </main>
-<script>
-{
-const $ = id => document.getElementById(id);
-const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const hm = ts => new Date(ts * 1000).toLocaleTimeString("he-IL", {hour: "2-digit", minute: "2-digit", timeZone: "Asia/Jerusalem"});
-const COL = {light: "var(--c-light)", moderate: "var(--c-moderate)", heavy: "var(--c-heavy)", vheavy: "var(--c-vheavy)"};
-const MODEL_COL = {"ECMWF": "#0b6fa4", "ICON-EU": "#17a985", "GFS": "#e07b00", "AIFS": "#7a8a96"};
-const LABELS = {haifa: "חיפה", netanya: "נתניה", tlv: "תל אביב", ashdod: "אשדוד", ashkelon: "אשקלון", jerusalem: "ירושלים"};
-let data = null;
-
-function cell(s) {
-  if (s.p === null) return '<i title="מחוץ לטווח המכ״ם" style="background:repeating-linear-gradient(45deg,var(--dry) 0 3px,transparent 3px 6px)"></i>';
-  if (s.p < 0.3 || !s.key) return `<i title="${hm(s.t)}"></i>`;
-  const strong = s.p >= 0.6;
-  return `<i title="${hm(s.t)} · ${Math.round(s.p * 100)}%" style="background:${COL[s.key]};opacity:${strong ? 1 : .45}"></i>`;
-}
-
-function renderNow(n) {
-  $("title").textContent = n.title;
-  $("sub").textContent = n.sub || "";
-  $("valid").textContent = `לפי המכ״ם של ${n.radar_hhmm}. תקף בעיקר עד ${n.valid_until_hhmm}. צבע מלא: גשם צפוי, צבע חיוור: אפשרי, חול: יבש.`;
-  $("lanes").innerHTML = n.zones.map((z, zi) => {
-    const steps = z.steps;
-    const t0 = steps[0]?.t, t1 = steps[steps.length - 1]?.t;
-    const ticks = steps.filter((s, i) => i % 6 === 0).map(s => `<span>${hm(s.t)}</span>`).join("");
-    return `<div><div class="lane-h"><b>${esc(z.name)}</b><span class="${z.state === "dry" ? "" : "wet"}">${esc(z.line)}</span></div>
-      <div class="strip" aria-label="${esc(z.name)}: ${esc(z.line)}">${steps.map(cell).join("")}</div>
-      ${zi === n.zones.length - 1 ? `<div class="axis">${ticks}</div>` : ""}</div>`;
-  }).join("");
-  $("maptime").textContent = `תמונת המכ״ם של ${n.radar_hhmm}. החץ מראה לאן יזוז הגשם בחצי השעה הקרובה.`;
-  $("move").textContent = n.motion_line;
-  const m = $("map");
-  m.querySelectorAll("span").forEach(e => e.remove());
-  for (const [k, [x, y]] of Object.entries(n.map.labels)) {
-    const s = document.createElement("span");
-    s.textContent = LABELS[k] || k;
-    if (k === "tlv") s.className = "tlv";
-    s.style.left = x + "%"; s.style.top = y + "%";
-    m.appendChild(s);
-  }
-}
-
-function drawChart() {
-  const mo = data?.models; const s = $("chart");
-  if (!mo) return;
-  const W = s.clientWidth, H = s.clientHeight, padL = 34, padR = 10, padT = 10, padB = 26;
-  const n = mo.times.length, max = Math.max(1, ...mo.series.map(x => x.total)) * 1.1;
-  const X = i => padL + (W - padL - padR) * i / (n - 1), Y = v => padT + (H - padT - padB) * (1 - v / max);
-  let g = "";
-  const step = max > 20 ? 10 : max > 8 ? 5 : 2;
-  for (let v = 0; v <= max; v += step) g += `<line x1="${padL}" x2="${W - padR}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${padL - 6}" y="${Y(v) + 4}" font-size="12" fill="var(--soft)" text-anchor="end">${v}</text>`;
-  mo.times.forEach((t, i) => {
-    const d = new Date(t);
-    if (d.getHours() === 0 && i > 0) {
-      g += `<line x1="${X(i)}" x2="${X(i)}" y1="${padT}" y2="${H - padB}" stroke="var(--line)" stroke-dasharray="3 3"/>`;
-      g += `<text x="${X(i) + 4}" y="${H - 8}" font-size="12" fill="var(--soft)">${d.toLocaleDateString("he-IL", {weekday: "short", timeZone: "Asia/Jerusalem"})}</text>`;
-    }
-  });
-  for (const se of mo.series) {
-    const pts = se.cum.map((v, i) => `${X(i).toFixed(1)},${Y(v).toFixed(1)}`).join(" ");
-    g += `<polyline points="${pts}" fill="none" stroke="${MODEL_COL[se.name] || "#888"}" stroke-width="2.5" ${se.name === "AIFS" ? 'stroke-dasharray="6 4"' : ""}/>`;
-  }
-  g += `<text x="${padL}" y="${padT - 0}" font-size="12" fill="var(--soft)" dy="-1">מ״מ</text>`;
-  s.setAttribute("viewBox", `0 0 ${W} ${H}`);
-  s.innerHTML = g;
-}
-
-function renderModels(mo) {
-  $("agree").textContent = "על מה יש הסכמה: " + mo.agree;
-  $("open").textContent = mo.open;
-  $("keys").innerHTML = mo.series.map(se => `<span><i style="background:${MODEL_COL[se.name] || "#888"}"></i>${esc(se.name)} · ${se.total} מ״מ</span>`).join("");
-  const names = mo.series.map(x => x.name);
-  const shade = v => v >= 5 ? "var(--c-moderate);color:#fff" : v >= 0.5 ? "var(--c-light)" : "transparent";
-  const badge = {wet: '<span class="badge b-wet">גשם</span>', open: '<span class="badge b-open">פתוח</span>', dry: '<span class="badge b-dry">יבש</span>'};
-  $("blocks").innerHTML = `<thead><tr><th>מתי</th>${names.map(n => `<th style="text-align:center">${esc(n)}</th>`).join("")}<th>הסכמה</th></tr></thead><tbody>` +
-    mo.blocks.map(b => `<tr><td>${esc(b.label)}</td>${names.map(n => `<td class="n" style="background:${shade(b.mm[n])}">${b.mm[n]}</td>`).join("")}<td>${badge[b.state]}</td></tr>`).join("") + "</tbody>";
-  drawChart();
-}
-
-async function load() {
-  try {
-    const r = await fetch("data.json?t=" + Date.now(), {cache: "no-store"});
-    data = await r.json();
-  } catch (e) {
-    $("title").textContent = "לא הצלחתי לטעון את הנתונים";
-    return;
-  }
-  $("meta").textContent = `תל אביב · עודכן ${data.generated_hhmm}`;
-  if (data.nowcast) renderNow(data.nowcast);
-  const ageMin = Math.round((Date.now() / 1000 - (data.nowcast?.radar_time || data.generated)) / 60);
-  if (ageMin > 30) {
-    const ago = ageMin < 90 ? `${ageMin} דקות` : `${Math.round(ageMin / 60)} שעות`;
-    $("title").textContent = "התחזית לא עדכנית";
-    $("sub").textContent = `המכ״ם האחרון כאן מלפני ${ago}. אל תסתמך על התחזית לשעתיים הקרובות עד העדכון הבא.`;
-    $("now").style.opacity = .45;
-  }
-  else { $("title").textContent = "המכ״ם לא זמין כרגע"; $("sub").textContent = "ננסה שוב בעדכון הבא."; $("now").style.display = "none"; }
-  if (data.models) renderModels(data.models);
-  else $("models").innerHTML = '<h2>72 השעות הקרובות</h2><p class="note err">המודלים לא זמינים כרגע. ננסה שוב בעדכון הבא.</p>';
-  $("mapimg").src = "radar.png?t=" + data.generated;
-}
-
-const ro = new ResizeObserver(drawChart);
-ro.observe($("chart"));
-load();
-setInterval(load, 5 * 60 * 1000);
-}
-</script>
+<script type="module" src="js/app.js"></script>
 </body>
 </html>
