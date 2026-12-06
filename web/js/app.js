@@ -134,6 +134,8 @@ function renderTrend() {
 // ---------- data status ----------
 const VAR_HE = { temperature_2m: "טמפרטורה", dew_point_2m: "נקודת טל", cloud_cover: "עננות", wind_speed_10m: "מהירות רוח", wind_direction_10m: "כיוון רוח", precipitation: "משקעים" };
 const CAPE_HE = { ecmwf_ifs: "ECMWF", icon_seamless: "ICON", gfs_seamless: "GFS", ukmo_global_deterministic_10km: "UKMO", meteofrance_arpege_europe: "ARPEGE" };
+const errHe = m => /limit exceeded|429|Too Many/i.test(m || "") ? "חסום זמנית: מוצתה המכסה היומית של Open‑Meteo מהרשת הזו"
+  : /Failed to fetch|NetworkError|Load failed/i.test(m || "") ? "אין חיבור למקור" : (m || "שגיאה");
 function renderStatus() {
   const st = state.st, rows = [], gaps = [];
   const row = (src, what, level, detail) => {
@@ -142,27 +144,27 @@ function renderStatus() {
   };
   const ago = t => Math.round((Date.now() / 1000 - t) / 60);
   if (st.radar) {
-    if (st.radar.error) row("RainViewer", "מכ״ם", "bad", st.radar.error);
+    if (st.radar.error) row("RainViewer", "מכ״ם", "bad", errHe(st.radar.error));
     else {
       const age = ago(st.radar.latest), lvl = st.radar.n >= 5 && age <= 30 ? "ok" : "part";
       row("RainViewer", "מכ״ם", lvl, `${st.radar.n} מתוך 7 תמונות · האחרונה מ־${hhmm(st.radar.latest)} (לפני ${age} דק׳)`);
     }
   }
   if (st.models) for (const m of st.models) {
-    if (!m.ok) row(m.name, "מודל", "bad", m.error);
+    if (!m.ok) row(m.name, "מודל", "bad", errHe(m.error));
     else if (m.missing.length) row(m.name, "מודל", "part", `חסר: ${m.missing.map(v => VAR_HE[v]).join(", ")}`);
     else row(m.name, "מודל", "ok", Object.values(VAR_HE).join(", "));
   }
   if (st.ens) {
-    if (st.ens.error) row("אנסמבל", "טמפרטורה ל־15 יום", "bad", st.ens.error);
+    if (st.ens.error) row("אנסמבל", "טמפרטורה ל־15 יום", "bad", errHe(st.ens.error));
     else for (const e of st.ens) row(e.name, "אנסמבל", e.got >= e.expect ? "ok" : e.got ? "part" : "bad", `${e.got} מתוך ${e.expect} תרחישים`);
   }
   if (st.cape) {
-    if (st.cape.error) row("CAPE", "התפתחות תאים", "bad", st.cape.error);
+    if (st.cape.error) row("CAPE", "התפתחות תאים", "bad", errHe(st.cape.error));
     else row("CAPE", "התפתחות תאים", st.cape.missing.length ? "part" : "ok",
       `${st.cape.got.length} מתוך 5 מודלים` + (st.cape.missing.length ? ` · חסר: ${st.cape.missing.map(k => CAPE_HE[k]).join(", ")}` : ""));
   }
-  if (st.sea) row("ים", "טמפרטורת פני הים", st.sea.error ? "bad" : "ok", st.sea.error || `${st.sea.sst}°`);
+  if (st.sea) row("ים", "טמפרטורת פני הים", st.sea.error ? "bad" : "ok", st.sea.error ? errHe(st.sea.error) : `${st.sea.sst}°`);
   row("ERA5‑Land", "ממוצע רב־שנתי", state.climo ? "ok" : "bad", state.climo ? "1991–2020" : "לא נטען");
   $("stab").innerHTML = `<thead><tr><th>מקור</th><th>מה</th><th>מצב</th><th>פירוט</th></tr></thead><tbody>${rows.join("")}</tbody>`;
   if (!st.models || !st.radar) return; // wait for both before the summary line
