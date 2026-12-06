@@ -37,12 +37,12 @@ export const CITIES = [
 // Deterministic models, one request each so a model that is down does not sink the others.
 // weight: finer grids describe the coast better.
 export const MODELS = [
-  { key: "icon_eu", name: "ICON-EU", km: 7, weight: 1 },
-  { key: "ecmwf_ifs", name: "ECMWF", km: 9, weight: 1 },
-  { key: "ukmo_global_deterministic_10km", name: "UKMO", km: 10, weight: 1 },
-  { key: "meteofrance_arpege_europe", name: "ARPEGE", km: 11, weight: 1 },
-  { key: "gfs_global", name: "GFS", km: 13, weight: 0.7 },
-  { key: "ecmwf_aifs025_single", name: "AIFS", km: 25, weight: 0.7 },
+  { key: "icon_eu", meta: "dwd_icon_eu_native", name: "ICON-EU", km: 7, weight: 1 },
+  { key: "ecmwf_ifs", meta: "ecmwf_ifs", name: "ECMWF", km: 9, weight: 1 },
+  { key: "ukmo_global_deterministic_10km", meta: "ukmo_global_deterministic_10km", name: "UKMO", km: 10, weight: 1 },
+  { key: "meteofrance_arpege_europe", meta: "meteofrance_arpege_europe", name: "ARPEGE", km: 11, weight: 1 },
+  { key: "gfs_global", meta: "ncep_gfs013", name: "GFS", km: 13, weight: 0.7 },
+  { key: "ecmwf_aifs025_single", meta: "ecmwf_aifs025_single", name: "AIFS", km: 25, weight: 0.7 },
 ];
 // Convection: CAPE over the sea ~30 km west of the city, where winter cells form on their way in.
 export const CAPE_POINT = [32.08, 34.45];
@@ -51,10 +51,10 @@ export const CAPE_MODELS = ["ecmwf_ifs", "icon_seamless", "gfs_seamless", "ukmo_
 export const CAPE_LEVELS = [[1000, "גבוה מאוד", "vhigh"], [400, "גבוה", "high"], [100, "בינוני", "mid"], [-1, "נמוך", "low"]];
 export const SEA_POINT = [32.08, 34.70];
 export const RAIN_MODELS = ["ECMWF", "ICON-EU", "GFS", "AIFS"]; // the 72-hour rain comparison
-export const ENSEMBLES = [ // match: text in the answer's variable names; expect: full member count
-  { key: "ecmwf_ifs025", name: "ECMWF ENS", match: "ecmwf", expect: 51 },
-  { key: "icon_seamless", name: "ICON EPS", match: "icon", expect: 40 },
-  { key: "gfs_seamless", name: "GEFS", match: "gefs", expect: 31 },
+export const ENSEMBLES = [ // meta: Open-Meteo run-metadata name; match: text in the answer's variable names; expect: full member count
+  { key: "ecmwf_ifs025", meta: "ecmwf_ifs025_ensemble", name: "ECMWF ENS", match: "ecmwf", expect: 51 },
+  { key: "icon_seamless", meta: "dwd_icon_eu_eps", name: "ICON EPS", match: "icon", expect: 40 },
+  { key: "gfs_seamless", meta: "ncep_gefs025", name: "GEFS", match: "gefs", expect: 31 },
 ];
 export const BLOCK_RAIN_MM = 0.5;
 export const BLOCK_DRY_MM = 0.1;

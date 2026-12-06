@@ -135,3 +135,11 @@ test("sea: onshore night wind brings in the sea temperature, and a far-too-cold 
   assert.ok(tm.drivers.some(d => d.includes("מגזימים בקירור")), "flag cold minimum");
   assert.equal(F.seaAt(sea, null), 23);
 });
+
+test("model runs: fresh, a skipped run, and metadata that is not maintained", () => {
+  const now = 1_800_000_000;
+  assert.equal(F.runState({ init: now - 8 * 3600, avail: now - 3 * 3600, every: 21600 }, now), "ok");
+  assert.equal(F.runState({ init: now - 20 * 3600, avail: now - 14 * 3600, every: 21600 }, now), "stale");
+  assert.equal(F.runState({ init: now - 60 * 86400, avail: now - 60 * 86400, every: 21600 }, now), "unknown");
+  assert.equal(F.runState(null, now), "unknown");
+});

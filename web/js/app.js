@@ -56,7 +56,8 @@ function cell(s) {
 
 // ---------- models ----------
 async function runModels() {
-  const [m, e, sea, cape] = await Promise.allSettled([F.fetchModels(), F.fetchEnsemble(), F.fetchSea(), F.fetchCape()]);
+  const [m, e, sea, cape, runs] = await Promise.allSettled([F.fetchModels(), F.fetchEnsemble(), F.fetchSea(), F.fetchCape(), F.fetchRuns()]);
+  state.st.runs = runs.status === "fulfilled" ? runs.value : {};
   state.models = m.status === "fulfilled" ? m.value : null;
   state.ens = e.status === "fulfilled" ? e.value : null;
   state.sea = sea.status === "fulfilled" ? sea.value : null;
@@ -136,8 +137,16 @@ const VAR_HE = { temperature_2m: "טמפרטורה", dew_point_2m: "נקודת �
 const CAPE_HE = { ecmwf_ifs: "ECMWF", icon_seamless: "ICON", gfs_seamless: "GFS", ukmo_global_deterministic_10km: "UKMO", meteofrance_arpege_europe: "ARPEGE" };
 const errHe = m => /limit exceeded|429|Too Many/i.test(m || "") ? "חסום זמנית: מוצתה המכסה היומית של Open‑Meteo מהרשת הזו"
   : /Failed to fetch|NetworkError|Load failed/i.test(m || "") ? "אין חיבור למקור" : (m || "שגיאה");
+function runText(run) {
+  const k = F.runState(run);
+  if (k === "unknown") return [k, "זמן הריצה לא מתפרסם"];
+  const z = new Date(run.init * 1000).toISOString().slice(11, 13);
+  const when = F.todayIL(run.init * 1000) === F.todayIL() ? "" : "אתמול, ";
+  const hours = Math.round((Date.now() / 1000 - run.avail) / 3600);
+  return [k, `ריצת ${z}Z (${when}${hhmm(run.init)} שעון ישראל), פורסמה ב־${hhmm(run.avail)}` + (k === "stale" ? ` · לא התעדכן ${hours} שעות` : "")];
+}
 function renderStatus() {
-  const st = state.st, rows = [], gaps = [];
+  const st = state.st, rows = [], gaps = [], runs = st.runs || {};
   const row = (src, what, level, detail) => {
     rows.push(`<tr><td><b>${esc(src)}</b></td><td>${esc(what)}</td><td class="st-${level}">${{ ok: "✓ תקין", part: "◐ חלקי", bad: "✗ חסר" }[level]}</td><td>${esc(detail)}</td></tr>`);
     if (level !== "ok") gaps.push(src);
@@ -151,13 +160,17 @@ function renderStatus() {
     }
   }
   if (st.models) for (const m of st.models) {
+    const [rk, rt] = runText(runs[m.name]);
     if (!m.ok) row(m.name, "מודל", "bad", errHe(m.error));
-    else if (m.missing.length) row(m.name, "מודל", "part", `חסר: ${m.missing.map(v => VAR_HE[v]).join(", ")}`);
-    else row(m.name, "מודל", "ok", Object.values(VAR_HE).join(", "));
+    else if (m.missing.length) row(m.name, "מודל", "part", `${rt} · חסר: ${m.missing.map(v => VAR_HE[v]).join(", ")}`);
+    else row(m.name, "מודל", rk === "stale" ? "part" : "ok", `${rt} · כל 6 הפרמטרים`);
   }
   if (st.ens) {
     if (st.ens.error) row("אנסמבל", "טמפרטורה ל־15 יום", "bad", errHe(st.ens.error));
-    else for (const e of st.ens) row(e.name, "אנסמבל", e.got >= e.expect ? "ok" : e.got ? "part" : "bad", `${e.got} מתוך ${e.expect} תרחישים`);
+    else for (const e of st.ens) {
+      const [rk, rt] = runText(runs[e.name]);
+      row(e.name, "אנסמבל", e.got >= e.expect ? (rk === "stale" ? "part" : "ok") : e.got ? "part" : "bad", `${rt} · ${e.got} מתוך ${e.expect} תרחישים`);
+    }
   }
   if (st.cape) {
     if (st.cape.error) row("CAPE", "התפתחות תאים", "bad", errHe(st.cape.error));

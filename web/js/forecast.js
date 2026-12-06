@@ -49,6 +49,24 @@ export async function fetchEnsemble() {
   return { time: d.hourly.time, members, perModel };
 }
 
+// When each model last ran, from Open-Meteo's per-model metadata (not rate-limited, CORS-enabled).
+export async function fetchRuns() {
+  const list = [...MODELS.map(m => [m.name, `https://api.open-meteo.com/data/${m.meta}/static/meta.json`]),
+    ...ENSEMBLES.map(e => [e.name, `https://ensemble-api.open-meteo.com/data/${e.meta}/static/meta.json`])];
+  const res = await Promise.allSettled(list.map(([, u]) => getJson(u)));
+  return Object.fromEntries(list.map(([name], i) => [name, res[i].status === "fulfilled" ? {
+    init: res[i].value.last_run_initialisation_time, avail: res[i].value.last_run_availability_time,
+    every: res[i].value.update_interval_seconds || 21600 } : null]));
+}
+
+// Run freshness: "ok", "stale" (a run was skipped), or "unknown" (metadata missing or clearly not maintained).
+export function runState(run, nowSec = Date.now() / 1000) {
+  if (!run?.init || !run?.avail) return "unknown";
+  const age = nowSec - run.avail;
+  if (age > 3 * 86400) return "unknown";
+  return age > run.every + 6 * 3600 ? "stale" : "ok";
+}
+
 // Sea surface temperature off Tel Aviv: on onshore nights it caps how far the coast cools.
 export async function fetchSea() {
   const d = await getJson(`${MARINE}?${q({ hourly: "sea_surface_temperature", forecast_days: 4 }, SEA_POINT)}`);
