@@ -86,8 +86,30 @@ function renderDev() {
   if (c) el.innerHTML = `<b>תאים חדשים בשש השעות הקרובות:</b> <span class="lv lv-${c.key}">${esc(c.label)}</span> ${esc(c.text)} <span class="note">(CAPE מעל הים עד כ־${c.peak} J/kg, לפי ${c.n} מודלים)</span>`;
 }
 
+// "מרגיש כמו 11° · רוח מערבית 20 קמ״ש · לחות 70%"
+function feelLine(k, prefix = "") {
+  if (!k || k.feels == null) return "";
+  const parts = [`${prefix ? prefix + " " : ""}מרגיש כמו <b>${Math.round(k.feels)}°</b>`];
+  if (k.wind != null) parts.push(`רוח ${esc(k.dir)} ${k.wind} קמ״ש`);
+  if (k.rh != null) parts.push(`לחות ${k.rh}%`);
+  return `<p class="feel">${parts.join(" · ")}</p>`;
+}
+function feelWord(k) {
+  const d = Math.round(k.feels) - Math.round(k.t), why = k.wind >= 12 ? ", בגלל הרוח" : k.rh != null && k.rh < 40 ? ", בגלל האוויר היבש" : "";
+  return d <= -4 ? `מרגיש קר בהרבה מהמדחום${why}` : d <= -2 ? `מרגיש קר יותר מהמדחום${why}` : d >= 2 ? "מרגיש חם יותר מהמדחום, בגלל הלחות" : "מרגיש בערך כמו המדחום";
+}
+function renderNow(models) {
+  const k = F.nowConditions(models), el = $("nowc");
+  el.hidden = !k || k.t == null;
+  if (el.hidden) return;
+  el.innerHTML = `<div class="now-t"><span class="lbl">עכשיו</span><span class="v">${Math.round(k.t)}°</span></div>` +
+    (k.feels != null ? `<div class="now-t"><span class="lbl">מרגיש כמו</span><span class="v feelv">${Math.round(k.feels)}°</span></div>` : "") +
+    `<div class="now-d">${k.feels != null ? `<b>${esc(feelWord(k))}.</b><br>` : ""}${k.wind != null ? `רוח ${esc(k.dir)} ${k.wind} קמ״ש` : ""}${k.rh != null ? ` · לחות ${k.rh}%` : ""}<br><span class="note">לפי המודלים לשעה הנוכחית, לא מדידה</span></div>`;
+}
+
 function renderTemp() {
   const { models, failed } = state.models;
+  renderNow(models);
   const cards = F.temperaturePeriods(models, state.ens, Date.now(), state.sea);
   const sst = F.seaAt(state.sea, null);
   $("sea").hidden = sst === null;
@@ -100,7 +122,7 @@ function renderTemp() {
     const when = c.kind === "min" ? `בסביבות ${c.at}` : c.kind === "max" ? `בסביבות ${c.at}` : `מקסימום בסביבות ${c.at}`;
     return `<div class="card"><h3>${esc(c.title)}</h3><div class="s">${esc(c.sub)}</div>
       <div class="big">${big}</div>
-      <p class="range">${when}</p><p class="range">${rng(c)}</p>
+      <p class="range">${when}</p>${feelLine(c.cond, c.kind === "day" ? "באותה שעה" : "")}${c.night ? feelLine(c.night.cond, "בלילה") : ""}<p class="range">${rng(c)}</p>
       <span class="conf c-${c.confidence}">ביטחון ${c.confidence}</span>
       <ul>${c.drivers.map(d => `<li>${esc(d)}</li>`).join("")}</ul></div>`;
   }).join("") + (failed.length ? `<p class="note">לא ענו כרגע: ${esc(failed.join(", "))}. החישוב נעשה בלעדיהם.</p>` : "");
@@ -206,7 +228,7 @@ function yAxis(f, Y, lo, hi, unit) {
 function drawTemp(s) {
   const svg = $("tchart"); if (!s.length) return;
   const f = frame(svg);
-  const all = s.flatMap(p => [p.lo, p.hi, p.p10, p.p90, p.blend]).filter(v => v !== null);
+  const all = s.flatMap(p => [p.lo, p.hi, p.p10, p.p90, p.blend, p.feels]).filter(v => v !== null);
   const lo = Math.floor(Math.min(...all) - 1), hi = Math.ceil(Math.max(...all) + 1);
   const X = i => f.pad.l + f.iw * i / (s.length - 1), Y = v => f.pad.t + f.ih * (1 - (v - lo) / (hi - lo));
   let g = yAxis(f, Y, lo, hi, "°");
@@ -220,6 +242,8 @@ function drawTemp(s) {
   const ens = s.map((p, i) => [i, p]).filter(([, p]) => p.p10 !== null);
   if (ens.length > 2) g += band(ens.map(([i, p]) => [X(i), Y(p.p90)]), ens.map(([i, p]) => [X(i), Y(p.p10)]), "color-mix(in srgb,var(--hot) 14%,transparent)");
   g += band(s.map((p, i) => [X(i), Y(p.hi)]), s.map((p, i) => [X(i), Y(p.lo)]), "color-mix(in srgb,var(--hot) 35%,transparent)");
+  const fl = s.map((p, i) => [i, p.feels]).filter(([, v]) => v !== null);
+  if (fl.length > 2) g += poly(fl.map(([i, v]) => [X(i), Y(v)]), 'stroke="var(--cold)" stroke-width="2" stroke-dasharray="6 4"');
   g += poly(s.map((p, i) => [X(i), Y(p.blend)]), 'stroke="var(--ink)" stroke-width="2.5"');
   // label each day's high and low on the blend
   const byDay = {};

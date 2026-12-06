@@ -143,3 +143,16 @@ test("model runs: fresh, a skipped run, and metadata that is not maintained", ()
   assert.equal(F.runState({ init: now - 60 * 86400, avail: now - 60 * 86400, every: 21600 }, now), "unknown");
   assert.equal(F.runState(null, now), "unknown");
 });
+
+test("feels like: humidity from dew point and apparent temperature", () => {
+  assert.equal(Math.round(F.humidity(20, 20)), 100);
+  assert.ok(Math.abs(F.humidity(20, 10) - 52.6) < 0.5);
+  assert.ok(Math.abs(F.apparent(15, 70, 20) - 11.0) < 0.2, `${F.apparent(15, 70, 20)}`);
+  assert.ok(F.apparent(15, 70, 40) < F.apparent(15, 70, 10), "more wind feels colder");
+  assert.equal(F.dirName(270), "מערבית");
+  const now = Date.now(), models = fakeModels(now);
+  const k = F.nowConditions(models, now);
+  assert.ok(k && k.rh > 0 && k.wind === 12 && k.dir === "מערבית" && k.feels !== null, JSON.stringify(k));
+  const tm = F.temperaturePeriods(models, null, now).find(c => c.title === "מחר");
+  assert.ok(tm.cond?.feels != null && tm.night?.cond?.feels != null);
+});

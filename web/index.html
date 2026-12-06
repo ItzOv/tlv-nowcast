@@ -49,6 +49,10 @@ h2{font-size:20px;margin:0 0 4px;line-height:1.25}
 .range{font-size:13.5px;color:var(--soft);margin:2px 0}
 .conf{display:inline-block;font-size:12.5px;font-weight:700;padding:1px 8px;border-radius:99px;margin-top:4px}
 .conf.c-גבוה{background:#d4f2e9;color:#0b5d47}.conf.c-בינוני{background:#fff1c2;color:#7a5a00}.conf.c-נמוך{background:#ffe0d6;color:#8a2b0b}
+.feel{margin:4px 0 0;font-size:14px}.feel b{color:var(--cold)}
+.nowc{display:flex;flex-wrap:wrap;align-items:center;gap:10px 22px;margin:12px 0 4px;padding:12px 14px;border-radius:16px;background:var(--tint);border:1px solid var(--line)}
+.now-t{display:flex;flex-direction:column}.now-t .lbl{font-size:13px;color:var(--soft)}.now-t .v{font-size:34px;font-weight:800;line-height:1.1}.feelv{color:var(--cold)}
+.now-d{font-size:14.5px;line-height:1.5;flex:1 1 200px}
 .card ul{margin:8px 0 0;padding:0 18px 0 0;font-size:14px}.card li{margin:3px 0}
 .fig{position:relative;height:260px;margin-top:12px}.fig svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
 .keys{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13.5px;color:var(--soft);margin-top:8px}
@@ -104,11 +108,13 @@ footer{color:#d9e6ee;font-size:13.5px;padding:16px 6px 0;line-height:1.6}footer 
  <section class="panel" id="temp">
   <h2>טמפרטורה: הערב, מחר ומחרתיים</h2>
   <p class="note">ממוצע משוקלל של שישה מודלים, וטווח של כ־120 תרחישי אנסמבל. פירוט השיטה בתחתית הדף.</p>
+  <div class="nowc" id="nowc" hidden></div>
   <p class="note" id="sea" hidden></p>
   <div class="cards" id="cards"><p class="wait">טוען מודלים…</p></div>
   <div class="fig"><svg id="tchart" role="img" aria-label="טמפרטורה לפי שעה ל־72 השעות הקרובות"></svg></div>
   <div class="keys">
    <span><i style="background:var(--ink);height:3px"></i>התחזית המשוקללת</span>
+   <span><i style="background:repeating-linear-gradient(90deg,var(--cold) 0 6px,transparent 6px 10px);height:3px"></i>מרגיש כמו</span>
    <span><i style="background:color-mix(in srgb,var(--hot) 35%,transparent)"></i>טווח המודלים</span>
    <span><i style="background:color-mix(in srgb,var(--hot) 14%,transparent)"></i>80% מתרחישי האנסמבל</span>
   </div>
@@ -155,6 +161,7 @@ footer{color:#d9e6ee;font-size:13.5px;padding:16px 6px 0;line-height:1.6}footer 
   <details><summary>טמפרטורה</summary>
    <p>ששה מודלים: ICON‑EU (7 ק״מ), ECMWF (9 ק״מ), UKMO (10 ק״מ), ARPEGE (11 ק״מ), GFS ו־AIFS. מודלים ברשת צפופה מקבלים משקל מלא, כי הם מתארים טוב יותר את קו החוף; GFS ו־AIFS משקל נמוך יותר. בכל שעה מחשבים את החציון, מוציאים מודל שרחוק ממנו ביותר מ־3°, וממצעים את השאר. רמת הביטחון נקבעת לפי הפיזור בין כ־120 תרחישי האנסמבל (ECMWF, ‏GEFS, ‏ICON): עד 2° בין התרחיש ה־10% ל־90% זה ביטחון גבוה, עד 4° בינוני.</p>
    <p>טמפרטורת הים מול תל אביב (מודל ים של Open‑Meteo) נכנסת להסבר של הלילה: כשהרוח בלילה נושבת מהים, האוויר שמגיע לחוף התחמם מעל הים, והמינימום בחוף נשאר קרוב יותר לטמפרטורת הים מאשר בפנים הארץ. אם המודלים צופים מינימום נמוך מהים ב־8° ויותר עם רוח כזו, הדף מתריע שייתכן שהם מגזימים בקירור. הדף לא משנה את המספר עצמו, כי בלי תצפיות אין דרך לדעת בכמה לתקן.</p>
+   <p>"מרגיש כמו" היא הטמפרטורה המורגשת (Apparent Temperature) לפי הנוסחה של Steadman, שבה משתמש שירות המטאורולוגיה האוסטרלי. היא מורידה מעלות לפי מהירות הרוח ומוסיפה לפי הלחות. הלחות מחושבת מהטמפרטורה ומנקודת הטל. לא השתמשנו במדד עומס הקור הקלאסי (Wind Chill), כי הוא מוגדר רק מתחת ל־10°, ובתל אביב זה כמעט לא קורה. המדד לא מביא בחשבון שמש או צל: בשמש ישירה ובלי רוח מרגיש חם יותר מהמספר.</p>
    <p>מה חסר כדי לדייק עוד: תיקון הטיה מול תחנת המדידה של השירות המטאורולוגי בתל אביב. בלי תצפיות אמיתיות אי אפשר לדעת אם מודל מסוים נוטה, למשל, לחמם את הלילות בחוף.</p>
   </details>
   <details><summary>התפתחות תאי גשם</summary>

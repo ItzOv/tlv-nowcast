@@ -158,6 +158,37 @@ function windowIdx(time, from, to) {
   return out;
 }
 
+// --- how it feels: humidity from dew point, and apparent temperature ---
+// Relative humidity from temperature and dew point (Magnus formula).
+export function humidity(t, td) {
+  if (t == null || td == null) return null;
+  const f = x => Math.exp(17.625 * x / (243.04 + x));
+  return Math.min(100, 100 * f(td) / f(t));
+}
+// Apparent temperature (Steadman, as used by the Australian Bureau of Meteorology):
+// AT = T + 0.33·e − 0.70·v − 4.00, e = vapour pressure (hPa), v = wind at 10 m (m/s).
+// Unlike the wind-chill index (defined only at 10°C and below) it covers Tel Aviv's whole range.
+export function apparent(t, rh, windKmh) {
+  if (t == null || rh == null || windKmh == null) return null;
+  const e = rh / 100 * 6.105 * Math.exp(17.27 * t / (237.7 + t));
+  return t + 0.33 * e - 0.70 * (windKmh / 3.6) - 4.0;
+}
+const DIRS = ["צפונית", "צפון־מזרחית", "מזרחית", "דרום־מזרחית", "דרומית", "דרום־מערבית", "מערבית", "צפון־מערבית"];
+export const dirName = d => d == null ? "" : DIRS[Math.round(d / 45) % 8];
+
+// Blended conditions at one hour: temperature, humidity, wind and how it feels.
+export function conditionsAt(models, i) {
+  if (i < 0) return null;
+  const t = blend(models, i), td = blend(models, i, "dew_point_2m"), wind = blend(models, i, "wind_speed_10m");
+  const rh = humidity(t, td);
+  const feels = apparent(t, rh, wind);
+  return { t: r1(t), rh: rh == null ? null : Math.round(rh), wind: wind == null ? null : Math.round(wind),
+    dir: dirName(windDir(models, [i])), feels: feels == null ? null : r1(feels) };
+}
+export function nowConditions(models, nowTs = Date.now()) {
+  return conditionsAt(models, models[0].time.indexOf(at(todayIL(nowTs), hourIL(nowTs))));
+}
+
 // One extreme (min or max) over a window, from the blend, from each model, and from each ensemble member.
 function extreme(models, ens, from, to, kind) {
   const time = models[0].time;
@@ -186,6 +217,7 @@ function extreme(models, ens, from, to, kind) {
     value: Math.round(best), exact: r1(best), at: bestT?.slice(11, 16), atISO: bestT,
     models: [r1(Math.min(...perModel)), r1(Math.max(...perModel))], ens: ensP,
     confidence: width <= 2 ? "גבוה" : width <= 4 ? "בינוני" : "נמוך", width: r1(width), idx,
+    cond: conditionsAt(models, time.indexOf(bestT)),
   };
 }
 
@@ -261,7 +293,7 @@ export function temperatureSeries(models, ens, nowTs = Date.now()) {
       const e = j >= 0 ? ens.members.map(s => s[j]).filter(x => x != null).sort((a, b) => a - b) : [];
       if (e.length >= 10) { p10 = r1(pct(e, 0.1)); p90 = r1(pct(e, 0.9)); }
     }
-    out.push({ t: time[i], blend: r1(blend(models, i)), lo: r1(Math.min(...vals)), hi: r1(Math.max(...vals)), p10, p90 });
+    out.push({ t: time[i], blend: r1(blend(models, i)), lo: r1(Math.min(...vals)), hi: r1(Math.max(...vals)), p10, p90, feels: conditionsAt(models, i)?.feels ?? null });
   }
   return out;
 }
